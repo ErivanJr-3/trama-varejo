@@ -42,7 +42,7 @@ test("customer portal redeems a private link once and removes server access when
   await expect(page.getByRole("heading", { name: customer, exact: true })).toBeVisible({ timeout: 20000 });
   await page.getByRole("button", { name: "Gerar link do portal" }).click();
   const portalLink = new URL(await page.getByLabel("Link temporário").inputValue());
-  expect(portalLink.pathname).toBe("/portal/acessar");
+  expect(portalLink.pathname).toBe("/portal/convite");
   expect(portalLink.hash.length).toBe(44);
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -50,8 +50,9 @@ test("customer portal redeems a private link once and removes server access when
     const portal = await context.newPage();
     await portal.goto(app + "/portal");
     await expect(portal).toHaveURL(/\/portal\/acessar$/);
+    await expect(portal.getByRole("button", { name: "Acessar minhas compras" })).toBeDisabled();
     await portal.goto(app + portalLink.pathname + portalLink.hash);
-    await expect(portal).toHaveURL(/\/portal\/acessar$/);
+    await expect(portal.getByRole("button", { name: "Acessar minhas compras" })).toBeEnabled();
     await portal.getByRole("button", { name: "Acessar minhas compras" }).click();
     await expect(portal).toHaveURL(/\/portal$/);
     await expect(portal.getByRole("heading", { name: "Olá, " + customer })).toBeVisible();
@@ -65,9 +66,10 @@ test("customer portal redeems a private link once and removes server access when
     await expect(portal).toHaveURL(/\/portal\/acessar$/);
     expect((await context.cookies()).some(item => item.name === "trama_cliente")).toBe(false);
     await portal.goto(app + portalLink.pathname + portalLink.hash);
-    await expect(portal).toHaveURL(/\/portal\/acessar$/);
+    await expect(portal.getByRole("button", { name: "Acessar minhas compras" })).toBeEnabled();
     await portal.getByRole("button", { name: "Acessar minhas compras" }).click();
-    await expect(portal.getByRole("alert")).toContainText("já foi usado");
+    await expect(portal.getByRole("main").getByRole("alert")).toContainText("já foi usado");
+    await expect(portal).toHaveURL(/\/portal\/convite$/);
   } finally {
     await context.close();
   }

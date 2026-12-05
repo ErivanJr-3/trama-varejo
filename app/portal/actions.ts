@@ -33,7 +33,7 @@ export async function issuePortalLink(_: PortalActionState, formData: FormData):
     return { error: "Você não tem acesso para emitir este link." };
   }
 
-  const url = new URL("/portal/acessar", await requestPortalOrigin());
+  const url = new URL("/portal/convite", await requestPortalOrigin());
   const token = newPortalToken();
   const { error } = await supabase.rpc("issue_customer_portal_link", {
     p_organization_id: organization.id,
