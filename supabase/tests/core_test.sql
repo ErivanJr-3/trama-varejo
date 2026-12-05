@@ -31,7 +31,9 @@ select throws_ok(
   '42501',null,
   'anonymous records cannot be read'
 );
-select throws_ok($$select public.create_organization('Anon')$$,'42501',null,'anonymous cannot onboard');
+-- Check function grants directly because the Supabase image can crash on a denied EXECUTE.
+-- https://github.com/supabase/supautils/issues/214
+select ok(not has_function_privilege(current_user,'public.create_organization(text)','EXECUTE'),'anonymous cannot onboard');
 reset role;
 
 set local role authenticated;

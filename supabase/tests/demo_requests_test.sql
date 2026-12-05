@@ -5,9 +5,9 @@ set local search_path = public, extensions;
 select plan(8);
 
 set local role anon;
-select throws_ok(
-  $$select public.register_demo_request('abuse@example.test', 'Loja', repeat('f', 64))$$,
-  '42501', null, 'anonymous users cannot call the request RPC'
+select ok(
+  not has_function_privilege(current_user, 'public.register_demo_request(text,text,text)', 'EXECUTE'),
+  'anonymous users cannot call the request RPC'
 );
 reset role;
 

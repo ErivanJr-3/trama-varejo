@@ -32,10 +32,10 @@ values ('62500000-0000-4000-8000-000000000001','64500000-0000-4000-8000-00000000
   '63500000-0000-4000-8000-000000000001',12345,current_date+2,'boleto',1);
 
 set local role anon;
-select throws_ok($$select public.redeem_customer_portal_link(repeat('a',64),repeat('c',64))$$,
-  '42501',null,'the anonymous database role cannot redeem a link');
-select throws_ok($$select public.customer_portal_statement(repeat('a',64))$$,
-  '42501',null,'the anonymous database role cannot read the portal');
+select ok(not has_function_privilege(current_user,'public.redeem_customer_portal_link(text,text)','EXECUTE'),
+  'the anonymous database role cannot redeem a link');
+select ok(not has_function_privilege(current_user,'public.customer_portal_statement(text)','EXECUTE'),
+  'the anonymous database role cannot read the portal');
 
 set local role authenticated;
 set local request.jwt.claim.sub = '61500000-0000-4000-8000-000000000003';

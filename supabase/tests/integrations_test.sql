@@ -161,7 +161,8 @@ set local "request.jwt.claims" to '{"sub":"51500000-0000-4000-8000-000000000002"
 set local role authenticated;
 select is((select count(*) from public.bank_slips),0::bigint,'foreign tenant cannot access financial documents');
 select throws_ok($$select encrypted_data from public.integration_credentials$$,'42501',null,'ordinary users cannot read ciphertext');
-select throws_ok($$select * from public.claim_integration_jobs(1)$$,'42501',null,'ordinary users cannot claim worker jobs');
+select ok(not has_function_privilege(current_user,'public.claim_integration_jobs(integer)','EXECUTE'),
+  'ordinary users cannot claim worker jobs');
 
 reset role;
 select * from finish();
