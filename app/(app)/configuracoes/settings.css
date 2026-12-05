@@ -1,0 +1,41 @@
+.trama-settings { max-width: 1050px; display: grid; gap: 1rem; }
+.trama-settings .page-heading { margin-bottom: .35rem; }
+.trama-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 1rem; }
+.trama-settings-card { display: grid; align-content: start; gap: .75rem; min-width: 0; padding: clamp(16px, 3vw, 24px); }
+.trama-settings-card h2 { display: flex; align-items: center; gap: .45rem; margin: 0; font-weight: 720; font-size: 1rem; }
+.trama-settings-card h2 svg, .trama-settings-back svg { width: 17px; height: 17px; color: var(--accent); flex: none; }
+.trama-settings-card p { margin: 0; }
+.trama-settings-card details summary { cursor: pointer; margin: 0 0 .45rem; font-size: .85rem; font-weight: 650; }
+.trama-settings-card .button, .trama-settings-tag { justify-self: start; }
+.trama-settings-form { display: grid; gap: .8rem; }
+.trama-settings-form .button:disabled { cursor: not-allowed; opacity: .65; }
+.trama-settings-compact { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.trama-settings-message { font-size: .85rem; color: var(--green); }
+.trama-settings .trama-settings-error { color: var(--red); }
+.trama-settings .trama-settings-color { display: block; width: 64px; padding: 4px; cursor: pointer; }
+.trama-settings-links { min-width: 0; }
+.trama-settings-links a { display: flex; align-items: center; gap: .65rem; padding: .85rem 1rem; text-decoration: none; color: var(--text); font-size: .875rem; font-weight: 650; }
+.trama-settings-links a:not(:last-child) { border-bottom: 1px solid var(--line); }
+.trama-settings-links a:hover { color: var(--accent-strong); }
+.trama-settings-links a svg { width: 17px; height: 17px; color: var(--accent); }
+.trama-settings-links a svg:last-child { margin-left: auto; }
+.trama-settings-back { display: flex; align-items: center; gap: .4rem; width: max-content; color: var(--accent-strong); font-size: .875rem; font-weight: 650; }
+.trama-settings-pair { display: grid; grid-template-columns: minmax(170px, 2fr) minmax(100px, 1fr); gap: 1rem; }
+.trama-settings-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.trama-settings-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; min-height: 52px; padding: .55rem 0; }
+.trama-settings-list li:not(:last-child) { border-bottom: 1px solid var(--line); }
+.trama-settings-list li > div:first-child { min-width: 0; flex: 1 1 130px; }
+.trama-settings-list strong, .trama-settings-list small { display: block; overflow-wrap: anywhere; }
+.trama-settings-list strong { font-size: .875rem; }
+.trama-settings-list small { font-size: .78rem; color: var(--muted); }
+.trama-settings-tag { display: inline-flex; align-items: center; min-height: 26px; padding: .12rem .55rem; border-radius: 20px; color: var(--accent-strong); background: var(--accent-soft); font-size: .75rem; font-weight: 650; }
+.trama-invite-link { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .35rem; min-width: 0; }
+.trama-invite-link span { font-size: .8rem; }
+.trama-mfa-enrollment { display: grid; gap: .8rem; }
+.trama-mfa-enrollment img { padding: .5rem; background: #fff; border: 1px solid var(--line); border-radius: .65rem; }
+.trama-mfa-enrollment code { overflow-wrap: anywhere; }
+.trama-settings-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
+.trama-settings-table th, .trama-settings-table td { border-bottom: 1px solid var(--line); padding: .65rem .55rem; }
+.trama-settings-table th { color: var(--muted); font-size: .8rem; font-weight: 650; }
+.trama-settings-table td code { font-size: .76rem; }
+@media (max-width: 480px) { .trama-settings-pair { grid-template-columns: 1fr; } }

@@ -1,0 +1,30 @@
+.stack { display: grid; gap: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.panel { padding: clamp(1rem, 2vw, 1.5rem); }
+.panel h2 { font-size: 1rem; font-weight: 750; margin: 0; }
+.panel p { color: var(--muted); margin: .45rem 0 0; line-height: 1.55; }
+.titleRow { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.titleRow h2 { display: flex; align-items: center; gap: .5rem; }
+.titleRow h2 svg { width: 20px; height: 20px; color: #6345dc; }
+.form { display: grid; gap: .85rem; margin-top: 1rem; }
+.form button { justify-self: start; white-space: normal; }
+.endpoint { margin-top: .85rem; font-size: .8rem; }
+.endpoint code { display: block; margin-top: .35rem; overflow-wrap: anywhere; color: var(--muted); }
+.notice { padding: .85rem 1rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); }
+.badge { display: inline-flex; color: var(--muted); background: var(--surface-subtle); border-radius: 1rem; padding: .3rem .65rem; font-size: .75rem; font-weight: 650; white-space: nowrap; }
+.connected { color: var(--green); }
+.links, .ruleHeader { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.links a { font-weight: 650; text-decoration: underline; }
+.empty { padding: 1rem 0 0; }
+.table { width: 100%; min-width: 620px; border-collapse: collapse; margin-top: 1rem; }
+.table th, .table td { text-align: left; border-bottom: 1px solid var(--line); padding: .72rem .6rem; }
+.table th { font-size: .78rem; color: var(--muted); }
+.table tr:last-child td { border-bottom: 0; }
+.table button { min-height: 32px; }
+.ruleHeader { justify-content: space-between; gap: .45rem; }
+.rule { padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.rule:last-child { border-bottom: 0; }
+.ruleFields { display: grid; grid-template-columns: 2fr 1fr auto; gap: .55rem; align-items: end; }
+.ruleFields button { min-height: 41px; }
+@media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .ruleFields { grid-template-columns: 1fr; } }

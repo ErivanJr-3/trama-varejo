@@ -1,0 +1,17 @@
+/node_modules/
+/.next/
+/next-env.d.ts
+/out/
+/coverage/
+/playwright-report/
+/test-results/
+*.tsbuildinfo
+*.log
+.env*
+!.env.example
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+/.supabase-slim/
+/public/trama-fonte.zip

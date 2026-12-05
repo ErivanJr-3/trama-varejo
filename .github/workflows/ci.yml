@@ -1,0 +1,79 @@
+name: Qualidade
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  db-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Instalar CLI e verificar checksum
+        env:
+          SUPABASE_CLI_VERSION: 2.95.3
+        run: |
+          set -euo pipefail
+          install -d "$RUNNER_TEMP/trama-cli"
+          cd "$RUNNER_TEMP/trama-cli"
+          release="https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}"
+          archive="supabase_linux_amd64.tar.gz"
+          checksums="supabase_${SUPABASE_CLI_VERSION}_checksums.txt"
+          curl --fail --silent --show-error --location --remote-name "$release/$archive"
+          curl --fail --silent --show-error --location --remote-name "$release/$checksums"
+          awk -v archive="$archive" '$2 == archive { print }' "$checksums" | sha256sum --check
+          tar -xzf "$archive" supabase
+          echo "$RUNNER_TEMP/trama-cli" >> "$GITHUB_PATH"
+      - name: Aplicar migrações em banco descartável
+        run: supabase start -x imgproxy,studio,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
+      - run: supabase test db
+      - name: Preparar ambiente local de navegador
+        run: |
+          supabase status -o json | node --input-type=module -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            const cfg = JSON.parse(readFileSync(0, "utf8"));
+            const pairs = {
+              NEXT_PUBLIC_SUPABASE_URL: cfg.API_URL,
+              NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: cfg.PUBLISHABLE_KEY ?? cfg.ANON_KEY,
+              SUPABASE_SECRET_KEY: cfg.SECRET_KEY ?? cfg.SERVICE_ROLE_KEY,
+              APP_URL: "http://127.0.0.1:3000",
+            };
+            if (Object.values(pairs).some(value => !value)) throw new Error("Configuração Supabase local incompleta");
+            writeFileSync(".env.local", Object.entries(pairs).map(([key, value]) => key + "=" + value).join("\n") + "\n", { mode: 0o600 });
+          '
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          COMMERCE_E2E: "1"
+          AUTH_E2E: "1"
+      - name: Encerrar serviços descartáveis
+        if: always()
+        run: supabase stop --no-backup

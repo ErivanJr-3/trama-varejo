@@ -1,0 +1,6 @@
+export const canManageCustomers = (role: string) => ["owner", "manager", "seller"].includes(role)
+export const canManageInventory = (role: string) => ["owner", "manager", "stock"].includes(role)
+export const canCreateSale = (role: string) => ["owner", "manager", "seller"].includes(role)
+export const canCancelSale = (role: string) => ["owner", "manager"].includes(role)
+export const canManageFinance = (role: string) => ["owner", "manager", "finance"].includes(role)
+export const canReadSales = (role: string) => ["owner", "manager", "finance", "seller"].includes(role)
