@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { boundedRequestBody, decodeJson } from "@/lib/integrations/http";
 import { secureEquals } from "@/lib/integrations/secrets";
 import { loadIntegration, requireOk } from "@/lib/integrations/store";
@@ -35,7 +35,7 @@ export async function GET(request: Request, context: Context) {
     return new Response(null, { status: 403 });
   }
   try {
-    const integration = await loadIntegration(createAdmin(), organizationId, "whatsapp", true);
+    const integration = await loadIntegration(createAdminDataClient(), organizationId, "whatsapp", true);
     if (!integration || !secureEquals(params.get("hub.verify_token"), integration.secrets.verifyToken)) {
       return new Response(null, { status: 403 });
     }
@@ -54,7 +54,7 @@ export async function POST(request: Request, context: Context) {
   const body = await boundedRequestBody(request).catch(() => null);
   if (!body) return new Response(null, { status: 413 });
   try {
-    const db = createAdmin();
+    const db = createAdminDataClient();
     const integration = await loadIntegration(db, organizationId, "whatsapp", true);
     if (!integration || !verifyWebhookSignature(signature, body, integration.secrets.appSecret)) {
       return new Response(null, { status: 401 });

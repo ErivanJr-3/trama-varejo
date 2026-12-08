@@ -6,7 +6,7 @@ import { Brand } from "@/components/brand";
 import { CopyValue } from "@/components/portal/copy-value";
 import { dateLabel, money, paymentLabel, paymentStatus, statusLabels } from "@/lib/commerce/format";
 import { officialBoletoUrl, portalCookie, portalTokenHash } from "@/lib/portal/session";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { endPortalSession } from "./actions";
 import styles from "./portal.module.css";
 
@@ -39,7 +39,7 @@ type Statement = {
 };
 
 async function readStatement(hash: string) {
-  const { data, error } = await createAdmin().rpc("customer_portal_statement", { p_session_hash: hash });
+  const { data, error } = await createAdminDataClient().rpc("customer_portal_statement", { p_session_hash: hash });
   if (error) throw new Error("Extrato do cliente indisponível.");
   return data as Statement | null;
 }

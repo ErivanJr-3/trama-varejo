@@ -1,13 +1,18 @@
 begin;
 
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role, trama_runtime;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public,extensions;
 select plan(16);
 
-insert into auth.users (id) values
-  ('61500000-0000-4000-8000-000000000001'),
-  ('61500000-0000-4000-8000-000000000002'),
-  ('61500000-0000-4000-8000-000000000003');
+insert into public.identity_users (id,name,email,email_verified)
+select id, 'QA User', id::text || '@example.test', true
+from (values
+  ('61500000-0000-4000-8000-000000000001'::uuid),
+  ('61500000-0000-4000-8000-000000000002'::uuid),
+  ('61500000-0000-4000-8000-000000000003'::uuid)
+) as fixture(id);
 insert into public.organizations (id,name,slug) values
   ('62500000-0000-4000-8000-000000000001','Portal A','test-portal-a'),
   ('62500000-0000-4000-8000-000000000002','Portal B','test-portal-b');
@@ -38,12 +43,12 @@ select ok(not has_function_privilege(current_user,'public.customer_portal_statem
   'the anonymous database role cannot read the portal');
 
 set local role authenticated;
-set local request.jwt.claim.sub = '61500000-0000-4000-8000-000000000003';
+set local "request.jwt.claims" to '{"sub":"61500000-0000-4000-8000-000000000003","aal":"aal1"}';
 select throws_ok($$select public.issue_customer_portal_link(
   '62500000-0000-4000-8000-000000000001','63500000-0000-4000-8000-000000000001',repeat('a',64))$$,
   '42501',null,'a seller cannot issue customer portal links');
 
-set local request.jwt.claim.sub = '61500000-0000-4000-8000-000000000001';
+set local "request.jwt.claims" to '{"sub":"61500000-0000-4000-8000-000000000001","aal":"aal1"}';
 select throws_ok($$select public.issue_customer_portal_link(
   '62500000-0000-4000-8000-000000000002','63500000-0000-4000-8000-000000000003',repeat('a',64))$$,
   '42501',null,'owner cannot issue a link for another organization');

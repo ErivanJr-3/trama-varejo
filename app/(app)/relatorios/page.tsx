@@ -8,9 +8,9 @@ import { money, percentage, quantity } from "@/lib/dashboard/format"
 export const metadata: Metadata = { title: "Relatórios" }
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
-  const [{ supabase, organization }, params] = await Promise.all([requirePermission("reports"), searchParams])
+  const [{ db, organization }, params] = await Promise.all([requirePermission("reports"), searchParams])
   const period = parsePeriod(params.periodo)
-  const data = await readDashboard(supabase, organization.id, period)
+  const data = await readDashboard(db, organization.id, period)
   const { sales, receivables } = data
   return <>
     <header className="page-heading">

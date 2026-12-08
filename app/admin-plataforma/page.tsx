@@ -36,10 +36,10 @@ type Data = {
 };
 
 export default async function PlatformPage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
-  const [supabase, params] = await Promise.all([requirePlatformAdministrator(), searchParams]);
+  const [db, params] = await Promise.all([requirePlatformAdministrator(), searchParams]);
   const requested = Number(params.pagina);
   const page = Number.isInteger(requested) && requested >= 1 && requested <= 40_001 ? requested : 1;
-  const { data, error } = await supabase.rpc("platform_overview", { p_offset: (page - 1) * pageSize });
+  const { data, error } = await db.rpc("platform_overview", { p_offset: (page - 1) * pageSize });
   if (error || !data) throw new Error("Não foi possível consultar a administração da plataforma.");
   const overview = data as Data;
   const pageCount = Math.max(1, Math.ceil(overview.total / pageSize));

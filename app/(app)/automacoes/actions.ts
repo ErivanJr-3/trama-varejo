@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, getWorkspace } from "@/lib/workspace";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { automationSteps } from "@/lib/integrations/domain";
 
 function finish(result: string) {
@@ -24,7 +24,7 @@ export async function saveRule(form: FormData) {
   if (!input.success) return finish("dados");
   let outcome = "regra_salva";
   try {
-    const result = await createAdmin().rpc("set_automation_rule", {
+    const result = await createAdminDataClient().rpc("set_automation_rule", {
       p_organization_id: organization.id, p_step: input.data.step, p_template_name: input.data.template_name,
       p_language_code: input.data.language_code, p_enabled: form.get("enabled") === "on", p_actor_id: user.id,
     });
@@ -43,7 +43,7 @@ export async function cancelMessage(form: FormData) {
   if (!id.success) return finish("dados");
   let outcome = "mensagem_cancelada";
   try {
-    const result = await createAdmin().rpc("cancel_automation_message", {
+    const result = await createAdminDataClient().rpc("cancel_automation_message", {
       p_organization_id: organization.id, p_message_id: id.data, p_actor_id: user.id,
     });
     if (result.error) outcome = "indisponivel";

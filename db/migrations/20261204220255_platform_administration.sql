@@ -1,5 +1,5 @@
 create table app_private.platform_admins (
-  user_id uuid primary key references auth.users(id) on delete cascade,
+  user_id uuid primary key references public.identity_users(id) on delete cascade,
   granted_at timestamptz not null default now()
 );
 
@@ -62,17 +62,13 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce((select auth.jwt()->>'aal') = 'aal2',false)
     and exists (
       select 1 from app_private.platform_admins p
-      join auth.users u on u.id = p.user_id
-      where p.user_id = (select auth.uid()) and u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false)
+      join public.identity_users u on u.id = p.user_id
+      where p.user_id = (select auth.uid()) and u.email_verified and u.two_factor_enabled
     )
     and exists (
-      select 1 from auth.mfa_factors
-      where user_id = (select auth.uid()) and status = 'verified' and factor_type = 'totp'
-    )
-    and exists (
-      select 1 from auth.sessions s
+      select 1 from public.identity_sessions s
       where s.id::text = (select auth.jwt()->>'session_id') and s.user_id = (select auth.uid())
-        and (s.not_after is null or s.not_after > now())
+        and s.expires_at > now() and s.mfa_verified_at is not null
     )
 $$;
 

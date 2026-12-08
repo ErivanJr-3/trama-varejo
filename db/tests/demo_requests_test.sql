@@ -1,5 +1,7 @@
 begin;
 
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role, trama_runtime;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(8);

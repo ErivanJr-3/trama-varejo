@@ -65,15 +65,15 @@ function databaseFailure(error: { code?: string; message: string }): FormState {
 }
 
 export async function saveSupplier(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return workspaceChanged
   if (!canManageSuppliers(role)) return noAccess
   const parsed = supplierSchema.safeParse(fields(form, ["id", "name", "document", "contact_name", "email", "phone", "notes", "status"]))
   if (!parsed.success) return invalid(parsed.error)
   const { id, status, ...data } = parsed.data
   const result = id
-    ? await supabase.from("suppliers").update({ ...data, status }).eq("organization_id", organization.id).eq("id", id).select("id").maybeSingle()
-    : await supabase.from("suppliers").insert({ ...data, organization_id: organization.id }).select("id").single()
+    ? await db.from("suppliers").update({ ...data, status }).eq("organization_id", organization.id).eq("id", id).select("id").maybeSingle()
+    : await db.from("suppliers").insert({ ...data, organization_id: organization.id }).select("id").single()
   if (result.error) return databaseFailure(result.error)
   if (!result.data) return { error: "Fornecedor não encontrado." }
   revalidatePath("/fornecedores")
@@ -81,13 +81,13 @@ export async function saveSupplier(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function savePayable(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return workspaceChanged
   if (!canManagePayables(role)) return noAccess
   const parsed = payableSchema.safeParse(fields(form, ["id", "request", "supplier", "description", "category", "amount", "due_on"]))
   if (!parsed.success) return invalid(parsed.error)
   const value = parsed.data
-  const { data, error } = await supabase.rpc("save_payable", {
+  const { data, error } = await db.rpc("save_payable", {
     p_organization_id: organization.id,
     p_id: value.id,
     p_request_id: value.request,
@@ -103,7 +103,7 @@ export async function savePayable(_: FormState, form: FormData): Promise<FormSta
 }
 
 export async function closePayable(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return workspaceChanged
   if (!canManagePayables(role)) return noAccess
   const parsed = payableStatusSchema.safeParse(fields(form, ["id", "cancel", "paid_on", "reference"]))
@@ -112,7 +112,7 @@ export async function closePayable(_: FormState, form: FormData): Promise<FormSt
   if (value.cancel === "0" && (!value.paid_on || value.paid_on > today())) {
     return { error: "Informe a data de um pagamento já realizado." }
   }
-  const { error } = await supabase.rpc("close_payable", {
+  const { error } = await db.rpc("close_payable", {
     p_organization_id: organization.id,
     p_id: value.id,
     p_cancel: value.cancel === "1",
@@ -125,7 +125,7 @@ export async function closePayable(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function createPurchase(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return workspaceChanged
   if (!canManageSuppliers(role)) return noAccess
   const purchase = purchaseSchema.safeParse(fields(form, ["request", "supplier", "expected_on", "due_on"]))
@@ -138,7 +138,7 @@ export async function createPurchase(_: FormState, form: FormData): Promise<Form
     unit_cost_cents: costs[index],
   })))
   if (!lines.success) return invalid(lines.error)
-  const { data, error } = await supabase.rpc("create_purchase_order", {
+  const { data, error } = await db.rpc("create_purchase_order", {
     p_organization_id: organization.id,
     p_request_id: purchase.data.request,
     p_supplier_id: purchase.data.supplier,
@@ -152,13 +152,13 @@ export async function createPurchase(_: FormState, form: FormData): Promise<Form
 }
 
 export async function closePurchase(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return workspaceChanged
   const id = uuid.safeParse(form.get("id"))
   const cancel = z.enum(["0", "1"]).safeParse(form.get("cancel"))
   if (!id.success || !cancel.success) return { error: "Pedido inválido." }
   if (!(cancel.data === "1" ? canManageSuppliers(role) : canReceivePurchases(role))) return noAccess
-  const { error } = await supabase.rpc("close_purchase_order", {
+  const { error } = await db.rpc("close_purchase_order", {
     p_organization_id: organization.id, p_id: id.data, p_cancel: cancel.data === "1",
   })
   if (error) return databaseFailure(error)

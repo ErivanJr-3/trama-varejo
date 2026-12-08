@@ -34,7 +34,7 @@ const remoteStates: Record<string, string> = {
 };
 
 export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ resultado?: string; receivable?: string }> }) {
-  const { organization, role, supabase } = await getWorkspace();
+  const { organization, role, db } = await getWorkspace();
   const owner = can(role, "integrations:manage");
   const finance = can(role, "finance:manage");
   const params = await searchParams;
@@ -47,15 +47,15 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
     </section>
   );
   const [settings, receivables, slips, events, failures] = await Promise.all([
-    supabase.from("integration_settings").select("*").eq("organization_id", organization.id),
-    supabase.from("receivables").select("id,amount_cents,due_date,installment_number,customers(name)")
+    db.from("integration_settings").select("*").eq("organization_id", organization.id),
+    db.from("receivables").select("id,amount_cents,due_date,installment_number,customers(name)")
       .eq("organization_id", organization.id).eq("status", "pending").eq("payment_method", "boleto").not("customer_id", "is", null)
       .gte("due_date", brCivilTime().date)
       .order("due_date").limit(150),
-    supabase.from("bank_slips").select("*").eq("organization_id", organization.id).order("created_at", { ascending: false }).limit(50),
-    owner ? supabase.from("webhook_events").select("provider,event_type,received_at,processed_at")
+    db.from("bank_slips").select("*").eq("organization_id", organization.id).order("created_at", { ascending: false }).limit(50),
+    owner ? db.from("webhook_events").select("provider,event_type,received_at,processed_at")
       .eq("organization_id", organization.id).order("received_at", { ascending: false }).limit(12) : null,
-    finance ? supabase.from("background_jobs").select("id,kind,error_code,created_at")
+    finance ? db.from("background_jobs").select("id,kind,error_code,created_at")
       .eq("organization_id", organization.id).eq("state", "dead").order("created_at", { ascending: false }).limit(12) : null,
   ]);
   const asaas = settings.data?.find((setting) => setting.provider === "asaas");

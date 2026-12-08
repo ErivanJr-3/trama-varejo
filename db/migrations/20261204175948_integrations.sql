@@ -130,8 +130,25 @@ revoke all on public.integration_settings, public.integration_credentials, publi
 
 grant select on public.integration_settings, public.bank_slips, public.automation_rules,
   public.whatsapp_messages, public.background_jobs, public.webhook_events to authenticated;
-grant all on public.integration_settings, public.integration_credentials, public.asaas_customers,
+grant select, insert, update on public.integration_settings, public.integration_credentials, public.asaas_customers,
   public.bank_slips, public.webhook_events, public.automation_rules, public.whatsapp_messages, public.background_jobs to service_role;
+
+create policy integration_settings_worker on public.integration_settings
+  for all to service_role using (true) with check (true);
+create policy integration_credentials_worker on public.integration_credentials
+  for all to service_role using (true) with check (true);
+create policy asaas_customers_worker on public.asaas_customers
+  for all to service_role using (true) with check (true);
+create policy bank_slips_worker on public.bank_slips
+  for all to service_role using (true) with check (true);
+create policy webhook_events_worker on public.webhook_events
+  for all to service_role using (true) with check (true);
+create policy automation_rules_worker on public.automation_rules
+  for all to service_role using (true) with check (true);
+create policy whatsapp_messages_worker on public.whatsapp_messages
+  for all to service_role using (true) with check (true);
+create policy background_jobs_worker on public.background_jobs
+  for all to service_role using (true) with check (true);
 
 create policy integrations_read on public.integration_settings for select to authenticated
   using (app_private.has_org_role(organization_id, array['owner','finance']));

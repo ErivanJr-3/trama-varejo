@@ -13,15 +13,15 @@ type ProductRow = {
 }
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!can(role, "products")) notFound()
   const q = queryText(params.q)
   const status = params.status === "active" || params.status === "inactive" ? params.status : ""
   const page = pageNumber(params.page)
-  let query = supabase.from("products").select("id,name,category,brand,status,product_variants(price_cents,stock)", { count: "exact" }).eq("organization_id", organization.id)
+  let query = db.from("products").select("id,name,category,brand,status,product_variants(price_cents,stock)", { count: "exact" }).eq("organization_id", organization.id)
   let searchError = false
   if (q) {
-    const { data: variantMatches, error } = await supabase.from("product_variants").select("product_id")
+    const { data: variantMatches, error } = await db.from("product_variants").select("product_id")
       .eq("organization_id", organization.id).or(`sku.ilike.%${q}%,barcode.ilike.%${q}%`).limit(100)
     searchError = !!error
     const ids = [...new Set((variantMatches ?? []).map(row => row.product_id))]

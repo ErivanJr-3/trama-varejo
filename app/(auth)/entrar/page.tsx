@@ -2,24 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { demoAvailable, invitationToken, withInvitation } from "@/lib/auth-flow";
-import { getSupabaseConfig } from "@/lib/supabase/config";
+import { authConfigured } from "@/lib/auth";
 import { signIn, signInDemo } from "../actions";
 import { AuthForm } from "../form";
 
 export const metadata: Metadata = { title: "Entrar" };
 
 const notices: Record<string, string> = {
-  config: "A configuração do Supabase Auth está pendente.",
-  configuracao: "A configuração do Supabase Auth está pendente.",
+  config: "A configuração da autenticação está pendente.",
+  configuracao: "A configuração da autenticação está pendente.",
   demo: "A conta de demonstração está indisponível no momento.",
   link: "Este link já foi usado ou expirou. Solicite um novo link.",
+  confirmado: "E-mail confirmado. Entre com sua senha.",
   senha: "Senha atualizada. Entre com sua nova senha.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ convite?: string; aviso?: string }> }) {
   const params = await searchParams;
   const invite = invitationToken(params.convite);
-  const configured = Boolean(getSupabaseConfig());
+  const configured = authConfigured();
   const message = !configured ? notices.config : params.aviso && Object.hasOwn(notices, params.aviso) ? notices[params.aviso] : null;
 
   return (

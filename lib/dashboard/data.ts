@@ -1,5 +1,5 @@
 import "server-only"
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { DataClient } from "@/lib/db/client"
 
 export const methodNames: Record<string, string> = {
   cash: "Dinheiro",
@@ -33,8 +33,8 @@ export function parsePeriod(input: string | string[] | undefined): Period {
   return periods.find(period => String(period) === input) ?? 30
 }
 
-export async function readDashboard(supabase: SupabaseClient, organizationId: string, days: Period) {
-  const { data, error } = await supabase.rpc("dashboard_overview", {
+export async function readDashboard(db: DataClient, organizationId: string, days: Period) {
+  const { data, error } = await db.rpc("dashboard_overview", {
     p_organization_id: organizationId,
     p_days: days,
   })

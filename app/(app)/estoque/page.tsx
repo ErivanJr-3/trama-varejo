@@ -17,20 +17,20 @@ type StockRow = {
 type Movement = { id: string; quantity: number; kind: string; reason: string; created_at: string; product_variants: { sku: string } | null }
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!can(role, "stock")) notFound()
   const mayAdjust = canManageInventory(role)
   const q = queryText(params.q)
   const variant = z.guid().safeParse(params.variant)
   const page = pageNumber(params.page)
   const low = params.low === "1"
-  let positions = supabase.from("inventory_positions").select(
+  let positions = db.from("inventory_positions").select(
     "id,sku,color,size,stock,minimum_stock,cost_cents,products(id,name)", { count: "exact" },
   ).eq("organization_id", organization.id)
   if (low) positions = positions.eq("low_stock", true)
   if (variant.success) positions = positions.eq("id", variant.data)
   if (q) positions = positions.or(`sku.ilike.%${q}%,color.ilike.%${q}%,size.ilike.%${q}%`)
-  let recent = supabase.from("inventory_movements").select("id,quantity,kind,reason,created_at,product_variants(sku)")
+  let recent = db.from("inventory_movements").select("id,quantity,kind,reason,created_at,product_variants(sku)")
     .eq("organization_id", organization.id)
   if (variant.success) recent = recent.eq("variant_id", variant.data)
   const [stocks, movements] = await Promise.all([

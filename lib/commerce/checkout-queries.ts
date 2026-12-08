@@ -1,13 +1,13 @@
 import "server-only"
 
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { DataClient } from "@/lib/db/client"
 import type { CheckoutCustomer, CheckoutVariant } from "./checkout"
 
 const limit = 40
 const variantColumns = "id,sku,color,size,price_cents,stock,products!inner(name)"
 
-export async function availableVariants(supabase: SupabaseClient, organization: string, q: string) {
-  const base = () => supabase.from("product_variants").select(variantColumns)
+export async function availableVariants(db: DataClient, organization: string, q: string) {
+  const base = () => db.from("product_variants").select(variantColumns)
     .eq("organization_id", organization).eq("products.status", "active").gt("stock", 0)
     .order("sku").order("id").limit(limit)
   if (!q) return await base().returns<CheckoutVariant[]>()
@@ -20,8 +20,8 @@ export async function availableVariants(supabase: SupabaseClient, organization: 
   return { data, error }
 }
 
-export async function activeCustomers(supabase: SupabaseClient, organization: string, q: string) {
-  let query = supabase.from("customers").select("id,name,phone")
+export async function activeCustomers(db: DataClient, organization: string, q: string) {
+  let query = db.from("customers").select("id,name,phone")
     .eq("organization_id", organization).eq("status", "active")
   if (q) {
     const digits = q.replace(/\D/g, "")

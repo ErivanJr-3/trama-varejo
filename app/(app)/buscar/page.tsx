@@ -6,22 +6,22 @@ import { can, getWorkspace } from "@/lib/workspace"
 export const metadata: Metadata = { title: "Busca" }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : ""
   const usable = query.length > 1
   const filter = "%" + query.replace(/[\\%_]/g, "\\$&") + "%"
   const saleNumber = /^#?\d{1,12}$/.test(query) ? Number(query.replace("#", "")) : null
   const [customers, products, sales] = await Promise.all([
     usable && can(role, "commercial")
-      ? supabase.from("customers").select("id,name").eq("organization_id", organization.id)
+      ? db.from("customers").select("id,name").eq("organization_id", organization.id)
         .ilike("name", filter).order("name").limit(10)
       : null,
     usable && can(role, "products")
-      ? supabase.from("products").select("id,name").eq("organization_id", organization.id)
+      ? db.from("products").select("id,name").eq("organization_id", organization.id)
         .ilike("name", filter).order("name").limit(10)
       : null,
     saleNumber && can(role, "commercial")
-      ? supabase.from("sales").select("id,number").eq("organization_id", organization.id).eq("number", saleNumber).limit(5)
+      ? db.from("sales").select("id,number").eq("organization_id", organization.id).eq("number", saleNumber).limit(5)
       : null,
   ])
   if (customers?.error || products?.error || sales?.error) throw new Error("Não foi possível concluir a busca.")

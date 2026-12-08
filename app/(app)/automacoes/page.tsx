@@ -21,7 +21,7 @@ const messageStatuses: Record<string, string> = {
 const sendTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
 export default async function AutomationPage({ searchParams }: { searchParams: Promise<{ resultado?: string }> }) {
-  const { role, organization, supabase } = await getWorkspace();
+  const { role, organization, db } = await getWorkspace();
   const owner = can(role, "integrations:manage");
   const result = (await searchParams).resultado;
   if (!can(role, "automation")) return <div>
@@ -29,10 +29,10 @@ export default async function AutomationPage({ searchParams }: { searchParams: P
     <Link href="/dashboard" className="button">Voltar ao painel</Link>
   </div>;
   const [rules, messages, account] = await Promise.all([
-    supabase.from("automation_rules").select("*").eq("organization_id", organization.id),
-    supabase.from("whatsapp_messages").select("id,step,status,scheduled_at,sent_at,error_code")
+    db.from("automation_rules").select("*").eq("organization_id", organization.id),
+    db.from("whatsapp_messages").select("id,step,status,scheduled_at,sent_at,error_code")
       .eq("organization_id", organization.id).order("scheduled_at", { ascending: false }).limit(80),
-    supabase.from("integration_settings").select("enabled").eq("organization_id", organization.id).eq("provider", "whatsapp").maybeSingle(),
+    db.from("integration_settings").select("enabled").eq("organization_id", organization.id).eq("provider", "whatsapp").maybeSingle(),
   ]);
   const feedback = result && Object.hasOwn(results, result) ? results[result as keyof typeof results] : null;
   return (

@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: "Assinatura" };
 type Subscription = { plan: string; monthly_price_cents: number | null; started_at: string; trial_ends_at: string | null };
 
 export default async function SubscriptionPage() {
-  const { supabase, organization, role } = await getWorkspace();
+  const { db, organization, role } = await getWorkspace();
   if (role !== "owner") notFound();
-  const { data, error } = await supabase.rpc("organization_platform_subscription", { p_organization_id: organization.id });
+  const { data, error } = await db.rpc("organization_platform_subscription", { p_organization_id: organization.id });
   if (error) throw new Error("Não foi possível consultar o plano da loja.");
   const subscription = data as Subscription | null;
   return <>

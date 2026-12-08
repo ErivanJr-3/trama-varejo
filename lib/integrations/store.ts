@@ -1,10 +1,10 @@
 import "server-only";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { asaasEnvironment, asaasSecrets } from "./asaas";
 import { decryptCredentials } from "./secrets";
 import { whatsappSecrets } from "./whatsapp";
 
-export type Admin = ReturnType<typeof createAdmin>;
+export type Admin = ReturnType<typeof createAdminDataClient>;
 export type Provider = "asaas" | "whatsapp";
 
 export async function loadIntegration(db: Admin, organizationId: string, provider: "asaas", includePaused?: boolean) : Promise<{

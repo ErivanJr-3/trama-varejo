@@ -10,7 +10,7 @@ create table public.organization_invitations (
   email text not null check (email = lower(btrim(email)) and email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' and char_length(email) <= 254),
   role text not null check (role in ('manager','finance','seller','stock')),
   token_digest bytea not null unique,
-  created_by uuid not null references auth.users(id),
+  created_by uuid not null references public.identity_users(id),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '48 hours'),
   accepted_at timestamptz,
@@ -59,9 +59,9 @@ begin
   end if;
 
   return query
-    select m.user_id,u.email::text,left(u.raw_user_meta_data->>'display_name',100),m.role,m.status,m.created_at
+    select m.user_id,u.email::text,left(u.name,100),m.role,m.status,m.created_at
     from public.organization_members as m
-    join auth.users as u on u.id = m.user_id
+    join public.identity_users as u on u.id = m.user_id
     where m.organization_id = p_organization_id
     order by (m.role = 'owner') desc,m.status,m.created_at
     limit 250;
@@ -104,7 +104,7 @@ begin
 
   if exists (
     select 1 from public.organization_members as m
-    join auth.users as u on u.id=m.user_id
+    join public.identity_users as u on u.id=m.user_id
     where m.organization_id=p_organization_id and lower(u.email)=v_email
   ) then
     raise exception 'existing membership' using errcode = '23505';
@@ -150,7 +150,7 @@ begin
   if not app_private.session_allowed() then
     raise exception 'insufficient permissions' using errcode = '42501';
   end if;
-  select lower(email) into v_email from auth.users where id=v_user and email_confirmed_at is not null;
+  select lower(email) into v_email from public.identity_users where id=v_user and email_verified;
   if v_email is null then
     raise exception 'verified address required' using errcode = '42501';
   end if;
@@ -185,9 +185,9 @@ create function app_private.list_my_sessions()
 returns table(is_current boolean,user_agent text,started_at timestamptz,last_seen_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select s.id::text=auth.jwt()->>'session_id', left(s.user_agent,250), s.created_at, s.updated_at
-    from auth.sessions as s
+    from public.identity_sessions as s
     where s.user_id=(select auth.uid()) and (select app_private.session_allowed())
-      and (s.not_after is null or s.not_after > now())
+      and s.expires_at > now()
     order by s.updated_at desc
     limit 20;
 $$;

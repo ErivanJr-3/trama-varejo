@@ -90,7 +90,7 @@ function dbError(error: { code?: string; message: string }): FormState {
 }
 
 export async function saveCustomer(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canManageCustomers(role)) return { error: "Você não pode alterar clientes." }
   const parsed = customerSchema.safeParse(fields(form, ["name", "email", "document", "phone", "whatsapp", "notes", "status"]))
@@ -99,8 +99,8 @@ export async function saveCustomer(_: FormState, form: FormData): Promise<FormSt
   if (id && !uuid.safeParse(id).success) return { error: "Cliente inválido." }
   const value = { ...parsed.data, contact_consent: form.get("contact_consent") === "on" }
   const { data, error } = id
-    ? await supabase.from("customers").update(value).eq("organization_id", organization.id).eq("id", id).select("id").maybeSingle()
-    : await supabase.from("customers").insert({ ...value, organization_id: organization.id }).select("id").single()
+    ? await db.from("customers").update(value).eq("organization_id", organization.id).eq("id", id).select("id").maybeSingle()
+    : await db.from("customers").insert({ ...value, organization_id: organization.id }).select("id").single()
   if (error) return dbError(error)
   if (!data) return { error: "Cliente não encontrado." }
   revalidatePath("/clientes")
@@ -108,7 +108,7 @@ export async function saveCustomer(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function createProduct(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canManageInventory(role)) return { error: "Você não pode cadastrar produtos." }
   const product = productSchema.safeParse(fields(form, ["name", "category", "brand", "description"]))
@@ -116,7 +116,7 @@ export async function createProduct(_: FormState, form: FormData): Promise<FormS
   if (!product.success) return invalid(product.error)
   if (!variant.success) return invalid(variant.error)
   const { name, category, brand, description } = product.data
-  const { data, error } = await supabase.rpc("create_product_with_variant", {
+  const { data, error } = await db.rpc("create_product_with_variant", {
     p_organization_id: organization.id, p_name: name, p_category: category, p_brand: brand,
     p_description: description, ...variantArguments(variant.data),
   })
@@ -140,14 +140,14 @@ function variantArguments(value: z.infer<typeof variantSchema>) {
 }
 
 export async function addVariant(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canManageInventory(role)) return { error: "Você não pode cadastrar variações." }
   const id = uuid.safeParse(form.get("product_id"))
   if (!id.success) return invalid(id.error)
   const variant = variantSchema.safeParse(fields(form, ["sku", "barcode", "color", "size", "cost", "price", "stock", "minimum"]))
   if (!variant.success) return invalid(variant.error)
-  const { error } = await supabase.rpc("add_product_variant", {
+  const { error } = await db.rpc("add_product_variant", {
     p_organization_id: organization.id, p_product_id: id.data, ...variantArguments(variant.data),
   })
   if (error) return dbError(error)
@@ -157,14 +157,14 @@ export async function addVariant(_: FormState, form: FormData): Promise<FormStat
 }
 
 export async function updateVariant(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canManageInventory(role)) return { error: "Você não pode alterar variações." }
   const values = variantFieldsSchema.extend({ id: uuid, product_id: uuid })
     .safeParse(fields(form, ["id", "product_id", "sku", "barcode", "color", "size", "cost", "price", "minimum"]))
   if (!values.success) return invalid(values.error)
   const { id, product_id, sku, barcode, color, size, cost, price, minimum } = values.data
-  const { data, error } = await supabase.from("product_variants").update({
+  const { data, error } = await db.from("product_variants").update({
     sku, barcode, color, size, cost_cents: cost, price_cents: price, minimum_stock: minimum,
   }).eq("organization_id", organization.id).eq("product_id", product_id).eq("id", id).select("id").maybeSingle()
   if (error) return dbError(error)
@@ -176,14 +176,14 @@ export async function updateVariant(_: FormState, form: FormData): Promise<FormS
 }
 
 export async function updateProduct(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canManageInventory(role)) return { error: "Você não pode alterar produtos." }
   const values = productSchema.extend({ status: z.enum(["active", "inactive"]), id: uuid })
     .safeParse(fields(form, ["id", "name", "category", "brand", "description", "status"]))
   if (!values.success) return invalid(values.error)
   const { id, ...updates } = values.data
-  const { data, error } = await supabase.from("products").update(updates)
+  const { data, error } = await db.from("products").update(updates)
     .eq("organization_id", organization.id).eq("id", id).select("id").maybeSingle()
   if (error) return dbError(error)
   if (!data) return { error: "Produto não encontrado." }
@@ -193,13 +193,13 @@ export async function updateProduct(_: FormState, form: FormData): Promise<FormS
 }
 
 export async function adjustStock(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canManageInventory(role)) return { error: "Você não pode movimentar estoque." }
   const values = inventorySchema.safeParse(fields(form, ["variant", "quantity", "direction", "reason"]))
   if (!values.success) return invalid(values.error)
   const { variant, quantity, direction, reason } = values.data
-  const { error } = await supabase.rpc("adjust_inventory", {
+  const { error } = await db.rpc("adjust_inventory", {
     p_organization_id: organization.id, p_variant_id: variant,
     p_quantity: direction === "out" ? -quantity : quantity, p_reason: reason,
   })
@@ -210,7 +210,7 @@ export async function adjustStock(_: FormState, form: FormData): Promise<FormSta
 }
 
 export async function recordSale(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canCreateSale(role)) return { error: "Você não pode registrar vendas." }
   let items: unknown
@@ -226,7 +226,7 @@ export async function recordSale(_: FormState, form: FormData): Promise<FormStat
   const cardInstallments = sale.method === "credit_card" && sale.installments > 1
   if (deferred && !sale.customer) return { error: "Selecione o cliente para uma venda a prazo." }
   if ((deferred || cardInstallments) && (!sale.dueDate || sale.dueDate < today())) return { error: "Informe um vencimento a partir de hoje." }
-  const { data, error } = await supabase.rpc("record_sale", {
+  const { data, error } = await db.rpc("record_sale", {
     p_organization_id: organization.id, p_customer_id: sale.customer || null,
     p_items: sale.items, p_payment_method: sale.method, p_discount_cents: sale.discount,
     p_first_due_date: deferred || cardInstallments ? sale.dueDate : today(), p_installments: deferred || cardInstallments ? sale.installments : 1,
@@ -241,13 +241,13 @@ export async function recordSale(_: FormState, form: FormData): Promise<FormStat
 }
 
 export async function cancelSale(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canCancelSale(role)) return { error: "Você não pode cancelar vendas." }
   const values = z.object({ id: uuid, reason: z.string().trim().min(3, "Informe o motivo do cancelamento.").max(300) })
     .safeParse(fields(form, ["id", "reason"]))
   if (!values.success) return invalid(values.error)
-  const { error } = await supabase.rpc("cancel_sale", {
+  const { error } = await db.rpc("cancel_sale", {
     p_organization_id: organization.id, p_sale_id: values.data.id, p_reason: values.data.reason,
   })
   if (error) return dbError(error)
@@ -260,12 +260,12 @@ export async function cancelSale(_: FormState, form: FormData): Promise<FormStat
 }
 
 export async function settleReceivable(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (form.get("workspace_id") !== organization.id) return changedWorkspace
   if (!canManageFinance(role)) return { error: "Você não pode registrar recebimentos." }
   const id = uuid.safeParse(form.get("id"))
   if (!id.success) return invalid(id.error)
-  const { error } = await supabase.rpc("settle_receivable", { p_organization_id: organization.id, p_receivable_id: id.data })
+  const { error } = await db.rpc("settle_receivable", { p_organization_id: organization.id, p_receivable_id: id.data })
   if (error) return dbError(error)
   revalidatePath("/financeiro")
   revalidatePath("/dashboard")

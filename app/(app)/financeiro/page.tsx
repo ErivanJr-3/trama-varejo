@@ -25,7 +25,7 @@ const statuses = {
 type FinanceStatus = keyof typeof statuses
 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!canManageFinance(role)) notFound()
   const mayManageBoleto = can(role, "finance:manage")
   const page = pageNumber(params.page)
@@ -36,7 +36,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const iso = z.iso.date()
   const from = iso.safeParse(params.from).data ?? ""
   const to = iso.safeParse(params.to).data ?? ""
-  let query = supabase.from("receivables").select(`id,sale_id,installment_number,amount_cents,status,due_date,paid_at,payment_method,customers(name),${q ? "sales!inner(number)" : "sales(number)"}`, { count: "exact" }).eq("organization_id", organization.id)
+  let query = db.from("receivables").select(`id,sale_id,installment_number,amount_cents,status,due_date,paid_at,payment_method,customers(name),${q ? "sales!inner(number)" : "sales(number)"}`, { count: "exact" }).eq("organization_id", organization.id)
   if (status === "pending") query = query.eq("status", "pending").gte("due_date", date)
   else if (status === "overdue") query = query.eq("status", "pending").lt("due_date", date)
   else if (status) query = query.eq("status", status)
@@ -47,7 +47,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
 
   const [list, totals] = await Promise.all([
     query.order("due_date").order("id").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1).returns<Receivable[]>(),
-    supabase.rpc("finance_totals", { p_organization_id: organization.id }).maybeSingle(),
+    db.rpc("finance_totals", { p_organization_id: organization.id }).maybeSingle(),
   ])
   const amounts = totals.data as Record<"pending_cents" | "overdue_cents" | "confirmed_cents" | "received_cents", number> | null
   const metricStates = ["pending", "overdue", "confirmed", "received"] as const

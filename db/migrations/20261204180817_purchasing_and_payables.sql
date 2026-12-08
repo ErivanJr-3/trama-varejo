@@ -84,7 +84,7 @@ alter table public.purchase_order_items enable row level security;
 alter table public.payables enable row level security;
 
 revoke all on public.suppliers, public.purchase_orders, public.purchase_order_items, public.payables from public, anon, authenticated;
-grant select on public.suppliers, public.purchase_orders, public.purchase_order_items, public.payables to authenticated, service_role;
+grant select on public.suppliers, public.purchase_orders, public.purchase_order_items, public.payables to authenticated;
 grant insert (organization_id, name, document, contact_name, email, phone, notes) on public.suppliers to authenticated;
 grant update (name, document, contact_name, email, phone, notes, status) on public.suppliers to authenticated;
 

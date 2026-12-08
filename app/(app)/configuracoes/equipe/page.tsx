@@ -18,10 +18,10 @@ function RoleOptions() {
 }
 
 export default async function TeamPage() {
-  const { supabase, organization } = await requirePermission("team");
+  const { db, organization } = await requirePermission("team");
   const results = await Promise.all([
-    supabase.rpc("list_organization_members", { p_organization_id: organization.id }),
-    supabase.from("organization_invitations").select("id,email,role,expires_at,accepted_at,revoked_at")
+    db.rpc("list_organization_members", { p_organization_id: organization.id }),
+    db.from("organization_invitations").select("id,email,role,expires_at,accepted_at,revoked_at")
       .eq("organization_id", organization.id).order("created_at", { ascending: false }).limit(40),
   ]);
   const members = (results[0].data ?? []) as Member[];

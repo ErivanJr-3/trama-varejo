@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   logging: {
     serverFunctions: false,
-    incomingRequests: { ignore: [/^\/auth\/(?:callback|confirm)(?:[/?]|$)/, /[?&](?:convite|token|token_hash|code)=/] },
+    incomingRequests: { ignore: [/^\/(?:api\/)?auth\/(?:callback|confirm|verify-email|reset-password)(?:[/?]|$)/, /[?&](?:convite|token|token_hash|code)=/] },
   },
   allowedDevOrigins: ["127.0.0.1", ...(previewOrigin ? [previewOrigin.hostname] : [])],
   experimental: { serverActions: {
@@ -15,8 +15,6 @@ const nextConfig: NextConfig = {
     ...(previewOrigin ? { allowedOrigins: [previewOrigin.host] } : {}),
   } },
   async headers() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : ""
     const scriptPolicy = process.env.NODE_ENV === "development"
       ? "'self' 'unsafe-inline' 'unsafe-eval'"
       : "'self' 'unsafe-inline'"
@@ -39,7 +37,7 @@ const nextConfig: NextConfig = {
             "style-src 'self' 'unsafe-inline'",
             "font-src 'self'",
             "img-src 'self' data: blob: https:",
-            `connect-src 'self' ${supabaseOrigin}`.trim(),
+            "connect-src 'self'",
           ].join("; "),
         },
         ...(process.env.VERCEL_ENV === "production"

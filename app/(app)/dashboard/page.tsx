@@ -15,17 +15,13 @@ import "./dashboard.css"
 export const metadata: Metadata = { title: "Painel" }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
-  const [{ supabase, user, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, user, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   const period = parsePeriod(params.periodo)
-  const data = await readDashboard(supabase, organization.id, period)
+  const data = await readDashboard(db, organization.id, period)
   const financial = can(role, "finance")
   const commercial = can(role, "commercial") || financial
   const stock = can(role, "stock")
-  const preferredName = typeof user.user_metadata?.display_name === "string" ? user.user_metadata.display_name
-    : typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name
-    : typeof user.user_metadata?.name === "string" ? user.user_metadata.name
-    : ""
-  const firstName = preferredName.trim().split(/\s+/)[0]
+  const firstName = user.name.trim().split(/\s+/)[0]
   const sales = data.sales
   const receipts = data.receivables
 

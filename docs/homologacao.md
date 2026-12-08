@@ -2,15 +2,18 @@
 
 ## Ambientes
 
-1. Crie projetos Supabase dedicados à homologação e à produção. Em cada um, configure a origem da aplicação em **Auth → URL Configuration**, restrinja URLs de redirecionamento e configure SMTP.
-2. Aplique migrações em homologação a partir da mesma revisão da aplicação. Revise `supabase db push --dry-run` e execute `supabase db push`. Mantenha o seed de demonstração no desenvolvimento.
-3. Crie o projeto Next.js na Vercel, conecte o repositório GitHub e selecione Node.js 24. Cadastre as variáveis de `.env.example` nos ambientes correspondentes. Proteja o acesso à homologação.
-4. Execute e revise a CI, valide os fluxos abaixo e confira os registros de erro. Prepare o release de produção com aprovação e rollback documentado. Mantenha operações dos provedores desativadas até homologar os testes reais de Sandbox.
-5. Antes de liberar cadastro aberto, publique a versão jurídica revisada dos termos e da política, com a identificação do controlador, o canal de direitos e os prazos de retenção.
+1. Crie um projeto PostgreSQL dedicado na Neon. Para integração pela Vercel, use o projeto `trama-varejo` e deixe a autenticação gerenciada do Neon desativada.
+2. Em um terminal autorizado, defina `DATABASE_ADMIN_URL` com a conexão direta do proprietário do banco. Gere a senha de `TRAMA_RUNTIME_PASSWORD` com `openssl rand -hex 32` e execute `npm run db:migrate -- --provision-runtime`. O comando registra o checksum de cada arquivo e aplica cada migração em uma transação. Para atualizações futuras, use `npm run db:migrate`.
+3. Configure `DATABASE_URL` no ambiente Production da Vercel com a conexão **da role trama_runtime**. Use o endereço pooled da Neon com TLS. A URL de administrador e a senha usada para provisionar a role ficam no processo de migração. Uma URL criada automaticamente pela integração pode apontar para o proprietário do banco e precisa ser substituída pela URL da aplicação.
+4. Na Vercel, indique a origem de produção em `APP_URL` e use um valor aleatório independente com pelo menos 32 caracteres em `BETTER_AUTH_SECRET`. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` e `SMTP_PASSWORD` com um remetente verificado. Guarde a URL do banco, a chave de sessão e a senha SMTP como variáveis sensíveis.
+5. Use a mesma revisão verificada pelo GitHub Actions no ambiente de homologação. Confirme a chegada dos e-mails, o login de uma conta externa, a criação da loja e a recuperação de senha. Depois publique o domínio de produção na Vercel.
+6. Antes de liberar cadastro aberto, publique os termos e a política revisados, incluindo identificação do controlador, canal de direitos e retenção. Revise também os limites e termos do plano de hospedagem para o tipo de operação.
+
+As tabelas de autenticação são criadas no novo banco. A base de demonstração tem seed próprio e fica fora da produção. Contas e registros de instalações anteriores precisam de um plano de migração separado.
 
 ## Segurança
 
-- [ ] Validar segredos e escopos por ambiente. A chave de servidor, a chave de criptografia e os tokens dos provedores permanecem no servidor.
+- [ ] Validar segredos e escopos por ambiente. A URL PostgreSQL, a chave de sessão, a chave de criptografia e os tokens dos provedores permanecem no servidor.
 - [ ] Revalidar RLS e papéis em banco recém-migrado e com dados representativos. Testar o cruzamento de organizações em leitura, mutação, exportação e portal.
 - [ ] Conferir SMTP, MFA, expiração de sessão, recuperação e revogação de colaboradores. Configurar limites de Auth e proteção adicional para cadastros públicos.
 - [ ] Revisar os headers HTTPS, CSP, CSRF e o acesso das rotas administrativas. A CSP atual permite os scripts inline necessários à renderização do Next.js. Avaliar a adoção de nonce ou hash antes da produção.
@@ -30,7 +33,7 @@
 
 ## Monitoramento e recuperação
 
-Registre o SHA liberado, projeto Supabase, versão das migrações e implantação Vercel. Monitore falhas da aplicação, filas em revisão, eventos com atraso e diferenças de conciliação. Em incidente, interrompa o agendador e os envios, preserve registros e determine o alcance da falha. Para reverter apenas a aplicação, use uma implantação Vercel compatível com o esquema aplicado. Para recuperar o banco, restaure em instância isolada, verifique integridade e compare operações financeiras antes da troca do tráfego.
+Registre o SHA liberado, projeto PostgreSQL, versão das migrações e implantação Vercel. Monitore falhas da aplicação, filas em revisão, eventos com atraso e diferenças de conciliação. Em incidente, interrompa o agendador e os envios, preserve registros e determine o alcance da falha. Para reverter apenas a aplicação, use uma implantação Vercel compatível com o esquema aplicado. Para recuperar o banco, restaure em instância isolada, verifique integridade e compare operações financeiras antes da troca do tráfego.
 
 ## Limitações desta versão
 

@@ -9,11 +9,11 @@ import { canManageSuppliers, canReadSuppliers, purchaseColumns, supplierColumns,
 import { getWorkspace } from "@/lib/workspace"
 
 export default async function SupplierPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ supabase, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
+  const [{ db, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
   if (!canReadSuppliers(role) || !z.guid().safeParse(id).success) notFound()
   const [supplier, purchases] = await Promise.all([
-    supabase.from("suppliers").select(supplierColumns).eq("organization_id", organization.id).eq("id", id).returns<Supplier[]>().maybeSingle(),
-    supabase.from("purchase_orders").select(purchaseColumns).eq("organization_id", organization.id)
+    db.from("suppliers").select(supplierColumns).eq("organization_id", organization.id).eq("id", id).returns<Supplier[]>().maybeSingle(),
+    db.from("purchase_orders").select(purchaseColumns).eq("organization_id", organization.id)
       .eq("supplier_id", id).order("number", { ascending: false }).limit(10).returns<Purchase[]>(),
   ])
   if (supplier.error) return <QueryError />

@@ -10,12 +10,12 @@ import styles from "@/components/commerce/commerce.module.css"
 type CustomerRow = { id: string; name: string; email: string | null; phone: string | null; whatsapp: string | null; status: string; created_at: string }
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!canReadSales(role)) notFound()
   const q = queryText(params.q)
   const status = params.status === "active" || params.status === "inactive" ? params.status : ""
   const page = pageNumber(params.page)
-  let query = supabase.from("customers").select("id,name,email,phone,whatsapp,status,created_at", { count: "exact" }).eq("organization_id", organization.id)
+  let query = db.from("customers").select("id,name,email,phone,whatsapp,status,created_at", { count: "exact" }).eq("organization_id", organization.id)
   if (q) {
     const digits = q.replace(/\D/g, "")
     query = query.or([`name.ilike.%${q}%`, `email.ilike.%${q}%`,

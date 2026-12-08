@@ -1,5 +1,5 @@
 import "server-only"
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { DataClient } from "@/lib/db/client"
 import { z } from "zod"
 import { parsePeriod } from "@/lib/dashboard/data"
 import { paymentLabel, paymentMethods, statusLabels, today } from "./format"
@@ -35,10 +35,10 @@ export function reportPeriodFilters(value: string) {
   return { from: from.toISOString().slice(0, 10), to }
 }
 
-export function salesQuery(supabase: SupabaseClient, organizationId: string, filters: SalesFilters, {
+export function salesQuery(db: DataClient, organizationId: string, filters: SalesFilters, {
   includeCount = true, createdThrough,
 }: { includeCount?: boolean; createdThrough?: string } = {}) {
-  let query = supabase.from("sales").select("id,number,total_cents,status,payment_method,created_at,customers(name)",
+  let query = db.from("sales").select("id,number,total_cents,status,payment_method,created_at,customers(name)",
     includeCount ? { count: "exact" } : undefined)
     .eq("organization_id", organizationId)
   if (filters.from) query = query.gte("created_at", filters.from + "T00:00:00-03:00")

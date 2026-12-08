@@ -3,18 +3,18 @@ import { navigation } from "@/components/workspace-navigation"
 import { can, getWorkspace, roleLabels } from "@/lib/workspace"
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, user, role, organization, memberships } = await getWorkspace()
+  const { db, user, role, organization, memberships } = await getWorkspace()
   const visible = navigation.flatMap(group => group.items
     .filter(item => "roles" in item ? item.roles.some(allowed => allowed === role) : !item.permission || can(role, item.permission))
     .map(item => item.href))
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date())
   const [overdue, outOfStock] = await Promise.all([
     can(role, "finance")
-      ? supabase.from("receivables").select("id", { count: "exact", head: true })
+      ? db.from("receivables").select("id", { count: "exact", head: true })
         .eq("organization_id", organization.id).eq("status", "pending").lt("due_date", today)
       : null,
     can(role, "stock")
-      ? supabase.from("product_variants").select("id", { count: "exact", head: true })
+      ? db.from("product_variants").select("id", { count: "exact", head: true })
         .eq("organization_id", organization.id).eq("stock", 0)
       : null,
   ])

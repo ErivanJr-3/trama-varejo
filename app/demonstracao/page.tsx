@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default function DemoRequestPage() {
   const enabled = Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL
-    && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+    process.env.DATABASE_URL
     && (process.env.DEMO_REQUEST_PEPPER?.length ?? 0) >= 32,
   );
 

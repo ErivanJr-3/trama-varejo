@@ -9,13 +9,13 @@ import { Empty, PageHeading, Pagination, QueryError, SearchBar, Section, Status,
 import styles from "@/components/commerce/commerce.module.css"
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!canReadSales(role)) notFound()
   const filters = parseSalesFilters(params)
   const page = pageNumber(params.page)
   const { number, ...otherFilters } = filters
   const urlFilters = { q: number, ...otherFilters }
-  const { data, error, count } = await salesQuery(supabase, organization.id, filters).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  const { data, error, count } = await salesQuery(db, organization.id, filters).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
   const add = canCreateSale(role) && <Link className="button button-primary" href="/pdv"><Plus size={17} /> Nova venda</Link>
   return <>
     <PageHeading title="Vendas" description="Consulte vendas, formas de pagamento e comprovantes comerciais." actions={add} />

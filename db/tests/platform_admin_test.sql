@@ -1,15 +1,20 @@
 begin;
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role, trama_runtime;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public,extensions;
-select plan(14);
+select plan(15);
 
-insert into auth.users (id,email_confirmed_at) values
-  ('91500000-0000-4000-8000-000000000001',now()),
-  ('91500000-0000-4000-8000-000000000002',now());
-insert into auth.mfa_factors (id,user_id,factor_type,status,created_at,updated_at)
-values ('91600000-0000-4000-8000-000000000001','91500000-0000-4000-8000-000000000001','totp','verified',now(),now());
-insert into auth.sessions (id,user_id,aal) values
-  ('91700000-0000-4000-8000-000000000001','91500000-0000-4000-8000-000000000001','aal2');
+insert into public.identity_users (id,name,email,email_verified)
+select id, 'QA User', id::text || '@example.test', true
+from (values
+  ('91500000-0000-4000-8000-000000000001'::uuid),
+  ('91500000-0000-4000-8000-000000000002'::uuid)
+) as fixture(id);
+update public.identity_users set two_factor_enabled = true where id = '91500000-0000-4000-8000-000000000001';
+insert into public.identity_sessions (id,user_id,token,expires_at,mfa_verified_at) values
+  ('91700000-0000-4000-8000-000000000001','91500000-0000-4000-8000-000000000001','qa-platform-token',now() + interval '1 hour',now()),
+  ('91700000-0000-4000-8000-000000000003','91500000-0000-4000-8000-000000000001','qa-platform-no-mfa',now() + interval '1 hour',null);
 insert into public.organizations (id,name,slug)
 values ('92500000-0000-4000-8000-000000000001','Store Platform QA','store-platform-qa');
 insert into public.organization_members (organization_id,user_id,role)
@@ -29,6 +34,8 @@ set local "request.jwt.claims" to '{"sub":"91500000-0000-4000-8000-000000000001"
 select is(public.has_platform_access(),false,'Allowlisted operator needs an AAL2 token');
 set local "request.jwt.claims" to '{"sub":"91500000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2","session_id":"91700000-0000-4000-8000-000000000002"}';
 select is(public.has_platform_access(),false,'Allowlisted operator needs a live session');
+set local "request.jwt.claims" to '{"sub":"91500000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2","session_id":"91700000-0000-4000-8000-000000000003"}';
+select is(public.has_platform_access(),false,'A live session must have completed its own MFA challenge');
 set local "request.jwt.claims" to '{"sub":"91500000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2","session_id":"91700000-0000-4000-8000-000000000001"}';
 select is(public.has_platform_access(),true,'Allowlisted operator with session and verified TOTP can administer');
 select ok(public.platform_overview(0) ? 'organizations','Platform overview returns organization metadata');

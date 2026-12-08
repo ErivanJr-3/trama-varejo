@@ -1,4 +1,4 @@
--- The Data API exposes authenticated operations only when explicitly granted.
+-- The application scopes ordinary requests to the authenticated role.
 create schema if not exists app_private;
 revoke all on schema app_private from public, anon, authenticated;
 grant usage on schema app_private to authenticated, service_role;
@@ -13,7 +13,7 @@ create table public.organizations (
 
 create table public.organization_members (
   organization_id uuid not null references public.organizations(id),
-  user_id uuid not null references auth.users(id),
+  user_id uuid not null references public.identity_users(id),
   role text not null check (role in ('owner','manager','finance','seller','stock')),
   status text not null default 'active' check (status in ('active','inactive')),
   created_at timestamptz not null default now(),
@@ -160,7 +160,7 @@ create index receivables_org_customer_idx on public.receivables(organization_id,
 create table public.audit_logs (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
-  user_id uuid references auth.users(id),
+  user_id uuid references public.identity_users(id),
   action text not null check (char_length(action) between 2 and 100),
   entity_type text not null check (char_length(entity_type) between 2 and 100),
   entity_id uuid,
@@ -193,21 +193,33 @@ grant update (name,email,document,phone,whatsapp,address,birth_date,contact_cons
   on public.customers to authenticated;
 grant update (name,category,subcategory,brand,collection,audience,description,status) on public.products to authenticated;
 grant update (sku,barcode,color,size,cost_cents,price_cents,minimum_stock) on public.product_variants to authenticated;
-grant select,insert,update,delete on public.organizations, public.organization_members, public.customers,
-  public.products, public.product_variants, public.sales, public.sale_items, public.inventory_movements,
-  public.receivables to service_role;
+grant select on public.organizations, public.organization_members, public.customers, public.receivables to service_role;
+-- Row locks serialize messages with updates to customer consent.
+grant update (contact_consent) on public.customers to service_role;
+grant update (status,paid_at,due_date,net_amount_cents,available_at) on public.receivables to service_role;
 revoke all on public.audit_logs from service_role;
 grant select,insert on public.audit_logs to service_role;
-grant usage,select on sequence public.sales_number_seq to service_role;
+create policy organizations_worker on public.organizations for select to service_role using (true);
+create policy organization_members_worker on public.organization_members for select to service_role using (true);
+create policy customers_worker on public.customers for all to service_role using (true) with check (true);
+create policy receivables_worker on public.receivables for all to service_role using (true) with check (true);
+create policy audit_logs_worker_read on public.audit_logs for select to service_role using (true);
+create policy audit_logs_worker_insert on public.audit_logs for insert to service_role with check (true);
 
 create function app_private.session_allowed()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select (select auth.uid()) is not null and (
-    coalesce((select auth.jwt()->>'aal') = 'aal2',false)
-    or not exists (
-      select 1 from auth.mfa_factors
-      where user_id = (select auth.uid()) and status = 'verified'
-    )
+  select exists (
+    select 1 from public.identity_users u
+    where u.id = (select auth.uid())
+      and u.email_verified
+      and (not u.two_factor_enabled or (
+        (select auth.jwt()->>'aal') = 'aal2'
+        and exists (
+          select 1 from public.identity_sessions s
+          where s.user_id = u.id and s.id::text = (select auth.jwt()->>'session_id')
+            and s.expires_at > now() and s.mfa_verified_at is not null
+        )
+      ))
   )
 $$;
 
@@ -692,7 +704,7 @@ create view public.inventory_positions with (security_invoker = true) as
 select variant.*, variant.stock <= variant.minimum_stock as low_stock
 from public.product_variants as variant;
 revoke all on public.inventory_positions from public, anon, authenticated;
-grant select on public.inventory_positions to authenticated, service_role;
+grant select on public.inventory_positions to authenticated;
 
 create function public.finance_totals(p_organization_id uuid)
 returns table (pending_cents bigint, overdue_cents bigint, confirmed_cents bigint, received_cents bigint)

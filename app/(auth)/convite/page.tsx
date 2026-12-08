@@ -14,7 +14,7 @@ export default async function InvitationPage({ searchParams }: { searchParams: P
   if (!token) {
     return <><h1>Convite indisponível</h1><p className="access-description">Solicite um novo link ao proprietário da loja.</p><Link href="/entrar">Entrar</Link></>;
   }
-  if (current?.needsMfa) redirect(verificationPath("convite", token));
+  if (current?.needsMfa) redirect(verificationPath(token));
   if (!current) {
     return (
       <>

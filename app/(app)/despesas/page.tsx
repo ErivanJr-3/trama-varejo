@@ -16,7 +16,7 @@ type CashFlow = { received_cents: number; paid_cents: number; expected_cents: nu
 const statuses = { pending: "A vencer", overdue: "Vencidas", paid: "Pagas", cancelled: "Canceladas" }
 
 export default async function PayablesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!canReadPayables(role)) notFound()
   const currentDate = today()
   const month = typeof params.mes === "string" && /^\d{4}-\d{2}$/.test(params.mes) && z.iso.date().safeParse(params.mes + "-01").success
@@ -25,7 +25,7 @@ export default async function PayablesPage({ searchParams }: { searchParams: Pro
   const q = queryText(params.q)
   const status = typeof params.status === "string" && Object.hasOwn(statuses, params.status) ? params.status : ""
   const category = typeof params.categoria === "string" && Object.hasOwn(expenseCategories, params.categoria) ? params.categoria : ""
-  let query = supabase.from("payables").select(payableColumns, { count: "exact" }).eq("organization_id", organization.id)
+  let query = db.from("payables").select(payableColumns, { count: "exact" }).eq("organization_id", organization.id)
   if (q) query = query.ilike("description", `%${q}%`)
   if (category) query = query.eq("category", category)
   if (status === "pending") query = query.eq("status", "pending").gte("due_on", currentDate)
@@ -33,7 +33,7 @@ export default async function PayablesPage({ searchParams }: { searchParams: Pro
   else if (status) query = query.eq("status", status)
   const [list, flow] = await Promise.all([
     query.order("due_on").order("id").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1).returns<Payable[]>(),
-    supabase.rpc("cash_flow_month", { p_organization_id: organization.id, p_month: month + "-01" }).returns<CashFlow[]>().maybeSingle(),
+    db.rpc("cash_flow_month", { p_organization_id: organization.id, p_month: month + "-01" }).returns<CashFlow[]>().maybeSingle(),
   ])
   const totals = flow.data
   const realized = totals ? totals.received_cents - totals.paid_cents : 0

@@ -25,8 +25,8 @@ const eventLabels: Record<string, string> = {
 const timeFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 
 export default async function AuditPage() {
-  const { supabase, organization } = await requirePermission("team");
-  const { data, error } = await supabase.from("audit_logs")
+  const { db, organization } = await requirePermission("team");
+  const { data, error } = await db.from("audit_logs")
     .select("id,action,entity_type,entity_id,created_at")
     .eq("organization_id", organization.id)
     .order("created_at", { ascending: false })

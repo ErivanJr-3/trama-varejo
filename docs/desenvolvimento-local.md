@@ -1,21 +1,28 @@
-# Supabase local com menos serviços
+# PostgreSQL e e-mails locais
 
-Use esta opção em ambientes com espaço limitado para o Supabase CLI completo. Ela usa PostgreSQL 17, Supabase Auth e PostgREST em Docker. A API só escuta em loopback. A verificação por e-mail é automática nessa instância. Use o Supabase CLI e o capturador de e-mails para testar confirmação e recuperação de senha.
+A Trama usa PostgreSQL 17 e Better Auth. O Docker Compose inicia o banco e o Mailpit em loopback. O Mailpit recebe os links de confirmação de cadastro, convite e recuperação de senha.
 
-A instalação requer Bash, Docker em execução, Node.js 24, cURL e OpenSSL. Execute na raiz do projeto.
+1. Instale as dependências com `npm ci --legacy-peer-deps`.
+2. Copie `.env.example` para `.env.local`.
+3. Gere três valores distintos com `openssl rand -hex 32` e use-os para `POSTGRES_PASSWORD`, `TRAMA_RUNTIME_PASSWORD` e `BETTER_AUTH_SECRET`.
+4. Configure `DATABASE_ADMIN_URL` como `postgresql://postgres:<POSTGRES_PASSWORD>@127.0.0.1:55432/postgres` e `DATABASE_URL` como `postgresql://trama_runtime:<TRAMA_RUNTIME_PASSWORD>@127.0.0.1:55432/postgres`. Substitua os marcadores pelos respectivos valores.
+5. Execute os comandos abaixo.
 
 ```sh
-npm ci
-bash scripts/local-supabase.sh up
-bash scripts/local-supabase.sh seed
+docker compose --env-file .env.local up -d --wait
+npm run db:migrate -- --provision-runtime
 npm run dev
 ```
 
-O comando `up` aplica as migrações e gera as credenciais locais em `.env.local`. O script preserva outros valores do arquivo e recusa substituir uma configuração do Supabase que não gerencia. Para apontar o script a outro arquivo, defina `TRAMA_SUPABASE_ENV_FILE` e disponibilize as variáveis desse arquivo ao Next.js.
+Abra a aplicação em `http://127.0.0.1:3000`, crie uma conta e confirme pelo Mailpit em `http://127.0.0.1:8025`. Após entrar, defina o nome da loja. Para parar os serviços, execute `docker compose --env-file .env.local down`. O volume guarda os dados entre reinicializações.
 
-O comando opcional `seed` carrega uma loja sintética e configura a entrada por **Explorar demonstração** em `/entrar`. A senha é gerada localmente. Use a demonstração para testar vendas, estoque e portal sem dados reais. Cadastros e operações da demonstração permanecem no banco local entre reinicializações.
+## Testes e demonstração
 
-- Rode `bash scripts/local-supabase.sh migrate` depois de adicionar migrações.
-- Rode `bash scripts/local-supabase.sh stop` para parar os serviços. Os dados permanecem no volume Docker.
-- Por padrão, a API usa a porta 54321, o Auth usa a 55411 e o PostgREST usa a 55412. Para rodar outra instância, mantenha os mesmos valores de `TRAMA_SUPABASE_STATE_DIR`, `TRAMA_SUPABASE_PORT`, `TRAMA_SUPABASE_AUTH_PORT` e `TRAMA_SUPABASE_REST_PORT` em todos os comandos dessa instância.
-- Mantenha `.supabase-slim/` e `.env.local` fora do versionamento. Gere as credenciais de hospedagem no Supabase e na Vercel.
+Para rodar `npm run db:test`, instale o pgTAP no banco local de teste.
+
+```sh
+docker compose --env-file .env.local exec -T -u root postgres sh -ec 'apt-get update -qq && apt-get install -y --no-install-recommends postgresql-17-pgtap'
+npm run db:test
+```
+
+A demonstração sintética é opcional. Defina `TRAMA_DEMO_EMAIL=marina@example.test` e uma nova senha aleatória em `TRAMA_DEMO_PASSWORD`. Execute `npm run db:seed` e reinicie a aplicação. Use **Explorar demonstração** na página de login. O script aceita somente banco local e o botão é desativado na Vercel.

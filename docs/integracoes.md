@@ -4,7 +4,7 @@ Cada loja configura a sua conta de cobrança. Separe o banco, a Vercel, as chave
 
 ## Preparação
 
-Configure `APP_URL` com a origem HTTPS do ambiente. Gere `INTEGRATION_ENCRYPTION_KEY` com 32 bytes aleatórios em Base64 e preserve o valor no cofre do ambiente. A aplicação usa essa chave para decifrar as credenciais por organização. A troca exige um procedimento de recifragem. Configure `CRON_SECRET` com um valor independente de pelo menos 32 caracteres. Defina a chave Supabase de servidor como variável privada.
+Configure `APP_URL` com a origem HTTPS do ambiente. Gere `INTEGRATION_ENCRYPTION_KEY` com 32 bytes aleatórios em Base64 e preserve o valor no cofre do ambiente. A aplicação usa essa chave para decifrar as credenciais por organização. A troca exige um procedimento de recifragem. Configure `CRON_SECRET` com um valor independente de pelo menos 32 caracteres. Guarde a conexão PostgreSQL da aplicação e os segredos de integração como variáveis privadas.
 
 ## Asaas
 

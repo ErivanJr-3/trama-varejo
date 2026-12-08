@@ -14,13 +14,13 @@ export const metadata: Metadata = { title: "Compras" }
 const statuses = { pending: "Pendente", received: "Recebido", cancelled: "Cancelado" }
 
 export default async function PurchasesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!canReadSuppliers(role)) notFound()
   const page = pageNumber(params.page)
   const status = typeof params.status === "string" && Object.hasOwn(statuses, params.status) ? params.status : ""
   const supplier = z.guid().safeParse(params.fornecedor).data ?? ""
   const q = typeof params.q === "string" && /^#?\d{1,12}$/.test(params.q) ? params.q.replace("#", "") : ""
-  let query = supabase.from("purchase_orders").select(purchaseColumns, { count: "exact" }).eq("organization_id", organization.id)
+  let query = db.from("purchase_orders").select(purchaseColumns, { count: "exact" }).eq("organization_id", organization.id)
   if (status) query = query.eq("status", status)
   if (supplier) query = query.eq("supplier_id", supplier)
   if (q) query = query.eq("number", Number(q))

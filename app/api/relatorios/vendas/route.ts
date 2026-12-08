@@ -6,7 +6,7 @@ const PAGE_SIZE = 500
 const MAX_ROWS = 10000
 
 export async function GET(request: NextRequest) {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   if (!can(role, "reports")) return new Response(null, { status: 403 })
 
   const parameters = Object.fromEntries(request.nextUrl.searchParams)
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   // Pin the upper bound across pages so new sales do not shift earlier results.
   const asOf = new Date().toISOString()
   const readPage = (offset: number, includeCount = false) =>
-    salesQuery(supabase, organization.id, filters, { includeCount, createdThrough: asOf }).range(offset, offset + PAGE_SIZE - 1)
+    salesQuery(db, organization.id, filters, { includeCount, createdThrough: asOf }).range(offset, offset + PAGE_SIZE - 1)
   const first = await readPage(0, true)
   if (first.error || first.count === null) return exportUnavailable()
   if (first.count > MAX_ROWS) {

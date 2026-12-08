@@ -13,7 +13,9 @@ create index demo_requests_requested_at_idx on public.demo_requests (requested_a
 
 alter table public.demo_requests enable row level security;
 revoke all on table public.demo_requests from public, anon, authenticated;
-grant select, insert, update, delete on table public.demo_requests to service_role;
+grant select, insert, update on table public.demo_requests to service_role;
+create policy demo_requests_worker on public.demo_requests
+  for all to service_role using (true) with check (true);
 
 create function public.register_demo_request(p_email text, p_store_name text, p_fingerprint text)
 returns boolean

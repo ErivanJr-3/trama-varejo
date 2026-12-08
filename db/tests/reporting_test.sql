@@ -1,11 +1,16 @@
 begin;
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role, trama_runtime;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public,extensions;
 select plan(6);
 
-insert into auth.users (id) values
-  ('81500000-0000-4000-8000-000000000001'),
-  ('81500000-0000-4000-8000-000000000002');
+insert into public.identity_users (id,name,email,email_verified)
+select id, 'QA User', id::text || '@example.test', true
+from (values
+  ('81500000-0000-4000-8000-000000000001'::uuid),
+  ('81500000-0000-4000-8000-000000000002'::uuid)
+) as fixture(id);
 insert into public.organizations (id,name,slug) values
   ('82500000-0000-4000-8000-000000000001','Relatórios QA','reports-qa'),
   ('82500000-0000-4000-8000-000000000002','Outra Loja QA','reports-other-qa');

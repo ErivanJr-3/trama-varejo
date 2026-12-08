@@ -32,33 +32,33 @@ function statusResult(error: { code: string; message: string } | null, notice: s
 }
 
 export async function changeOrganizationStatus(_: Result, form: FormData): Promise<Result> {
-  const supabase = await requirePlatformAdministrator();
+  const db = await requirePlatformAdministrator();
   const input = statusForm.safeParse(Object.fromEntries(form));
   if (!input.success) return { error: "Informe um status e uma justificativa de 8 a 300 caracteres." };
   const { organizationId, expected, status, reason } = input.data;
-  const { error } = await supabase.rpc("change_platform_organization_status", {
+  const { error } = await db.rpc("change_platform_organization_status", {
     p_organization_id: organizationId, p_expected_status: expected, p_status: status, p_reason: reason,
   });
   return statusResult(error, "Status atualizado.");
 }
 
 export async function managePlan(_: Result, form: FormData): Promise<Result> {
-  const supabase = await requirePlatformAdministrator();
+  const db = await requirePlatformAdministrator();
   const input = planForm.safeParse(Object.fromEntries(form));
   if (!input.success) return { error: "Confira o código, o nome, o período de teste, o valor e a justificativa." };
   const { code, name, trialDays, monthlyPrice, reason } = input.data;
-  const { error } = await supabase.rpc("save_platform_plan", {
+  const { error } = await db.rpc("save_platform_plan", {
     p_code: code, p_name: name, p_trial_days: trialDays, p_monthly_price_cents: monthlyPrice, p_reason: reason,
   });
   return statusResult(error, "Plano salvo.");
 }
 
 export async function assignOrganizationPlan(_: Result, form: FormData): Promise<Result> {
-  const supabase = await requirePlatformAdministrator();
+  const db = await requirePlatformAdministrator();
   const input = assignmentForm.safeParse(Object.fromEntries(form));
   if (!input.success) return { error: "Selecione um plano e informe uma justificativa." };
   const { organizationId, code, reason } = input.data;
-  const { error } = await supabase.rpc("assign_platform_plan", {
+  const { error } = await db.rpc("assign_platform_plan", {
     p_organization_id: organizationId, p_plan_code: code, p_reason: reason,
   });
   return statusResult(error, "Plano da organização atualizado.");

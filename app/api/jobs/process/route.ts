@@ -1,4 +1,4 @@
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { secureEquals } from "@/lib/integrations/secrets";
 import { processIntegrationJobs } from "@/lib/integrations/jobs";
 
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     return new Response(null, { status: 401 });
   }
   try {
-    const processed = await processIntegrationJobs(createAdmin());
+    const processed = await processIntegrationJobs(createAdminDataClient());
     return Response.json({ processed }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ error: "integration_jobs_unavailable" }, { status: 503 });

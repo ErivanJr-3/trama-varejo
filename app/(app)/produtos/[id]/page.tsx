@@ -16,13 +16,13 @@ type Variant = { id: string; sku: string; barcode: string | null; color: string 
 export default async function ProductPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string }>
 }) {
-  const [{ supabase, organization, role }, { id }, { editar }] = await Promise.all([getWorkspace(), params, searchParams])
+  const [{ db, organization, role }, { id }, { editar }] = await Promise.all([getWorkspace(), params, searchParams])
   if (!can(role, "products") || !z.guid().safeParse(id).success) notFound()
   const mayEdit = canManageInventory(role)
   const [product, variants] = await Promise.all([
-    supabase.from("products").select("id,name,category,brand,description,status").eq("organization_id", organization.id)
+    db.from("products").select("id,name,category,brand,description,status").eq("organization_id", organization.id)
       .eq("id", id).returns<Product[]>().maybeSingle(),
-    supabase.from("product_variants").select("id,sku,barcode,color,size,cost_cents,price_cents,stock,minimum_stock")
+    db.from("product_variants").select("id,sku,barcode,color,size,cost_cents,price_cents,stock,minimum_stock")
       .eq("organization_id", organization.id).eq("product_id", id).order("sku").returns<Variant[]>(),
   ])
   if (product.error) return <QueryError />

@@ -11,12 +11,12 @@ import { getWorkspace } from "@/lib/workspace"
 export const metadata: Metadata = { title: "Fornecedores" }
 
 export default async function SuppliersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ supabase, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
+  const [{ db, organization, role }, params] = await Promise.all([getWorkspace(), searchParams])
   if (!canReadSuppliers(role)) notFound()
   const page = pageNumber(params.page)
   const q = queryText(params.q)
   const status = params.status === "active" || params.status === "inactive" ? params.status : ""
-  let query = supabase.from("suppliers").select(supplierColumns, { count: "exact" }).eq("organization_id", organization.id)
+  let query = db.from("suppliers").select(supplierColumns, { count: "exact" }).eq("organization_id", organization.id)
   if (status) query = query.eq("status", status)
   if (q) {
     const document = q.replace(/\D/g, "")

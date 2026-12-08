@@ -1,37 +1,20 @@
 import { randomBytes, randomUUID } from "node:crypto"
-import { loadEnvFile } from "node:process"
-import { createClient } from "@supabase/supabase-js"
 import { expect, test } from "@playwright/test"
+import { createAccount, localServices } from "./mail-auth"
 
-test.skip(process.env.COMMERCE_E2E !== "1", "Requires a dedicated local Supabase development database.")
+test.skip(process.env.COMMERCE_E2E !== "1", "Requer banco e servidor SMTP locais.")
 
 test("registers a customer and SKU, sells and cancels with stock reconciliation", async ({ page }) => {
   test.setTimeout(120000)
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) loadEnvFile(".env.local")
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const adminKey = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY
-  const app = process.env.COMMERCE_BASE_URL ?? "http://127.0.0.1:3000"
-  for (const url of [supabaseUrl, app]) {
-    if (!url || !["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname)) {
-      throw new Error("Run this mutation test exclusively against loopback services.")
-    }
-  }
-  if (!supabaseUrl || !adminKey) throw new Error("Configure a local Supabase admin key.")
-  const admin = createClient(supabaseUrl, adminKey, { auth: { persistSession: false, autoRefreshToken: false } })
+  const services = localServices()
+  const app = services.app.origin
   const identifier = randomUUID().slice(0, 8)
   const email = `comercio-${identifier}@example.com`
   const password = "Qa1!" + randomBytes(18).toString("hex")
   const customer = "Cliente QA " + identifier
   const product = "Blusa QA " + identifier
   const sku = "SKU-" + identifier
-  const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
-  if (error) throw new Error("Não foi possível criar a conta local de teste. " + error.code)
-
-  await page.goto(app + "/entrar")
-  await page.getByLabel("E-mail", { exact: true }).fill(email)
-  await page.getByLabel("Senha", { exact: true }).fill(password)
-  await page.getByRole("button", { name: "Entrar", exact: true }).click()
-  await expect(page).toHaveURL(/\/onboarding$/, { timeout: 20000 })
+  await createAccount(page, services, email, password)
   await page.getByLabel("Nome da loja").fill("Loja de teste " + identifier)
   await page.getByRole("button", { name: "Criar loja" }).click()
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20000 })

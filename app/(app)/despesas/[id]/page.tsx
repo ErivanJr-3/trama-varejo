@@ -13,9 +13,9 @@ import { canManagePayables, canReadPayables, expenseCategories, payableColumns, 
 import { getWorkspace } from "@/lib/workspace"
 
 export default async function PayablePage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ supabase, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
+  const [{ db, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
   if (!canReadPayables(role) || !z.guid().safeParse(id).success) notFound()
-  const result = await supabase.from("payables").select(payableColumns).eq("organization_id", organization.id)
+  const result = await db.from("payables").select(payableColumns).eq("organization_id", organization.id)
     .eq("id", id).returns<Payable[]>().maybeSingle()
   if (result.error) return <QueryError />
   if (!result.data) notFound()

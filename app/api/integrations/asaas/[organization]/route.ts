@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { boundedRequestBody, decodeJson } from "@/lib/integrations/http";
 import { secureEquals } from "@/lib/integrations/secrets";
 import { loadIntegration, requireOk } from "@/lib/integrations/store";
@@ -23,7 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ organi
     return new Response(null, { status: 401 });
   }
   try {
-    const db = createAdmin();
+    const db = createAdminDataClient();
     const integration = await loadIntegration(db, organizationId, "asaas", true);
     if (!integration || !secureEquals(accessToken, integration.secrets.webhookToken)) {
       return new Response(null, { status: 401 });

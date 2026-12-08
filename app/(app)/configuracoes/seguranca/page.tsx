@@ -28,12 +28,8 @@ function deviceLabel(userAgent: string | null) {
 }
 
 export default async function SecurityPage() {
-  const { supabase } = await getWorkspace();
-  const [factors, sessionResult] = await Promise.all([
-    supabase.auth.mfa.listFactors(),
-    supabase.rpc("list_my_sessions"),
-  ]);
-  const activeFactors = factors.data?.totp ?? [];
+  const { db, user } = await getWorkspace();
+  const sessionResult = await db.rpc("list_my_sessions");
   const sessions = (sessionResult.data ?? []) as Session[];
 
   return (
@@ -43,18 +39,16 @@ export default async function SecurityPage() {
       <section className="card trama-settings-card">
         <h2><ShieldCheck aria-hidden="true" /> Autenticação em duas etapas</h2>
         <p className="muted">Exija um código de um aplicativo autenticador no próximo acesso.</p>
-        {factors.error ? <p role="alert">Não foi possível consultar os autenticadores.</p> : activeFactors.length ? (
+        {user.twoFactorEnabled ? (
           <>
             <p className="trama-settings-tag">Ativa</p>
-            {activeFactors.map((factor) => (
-              <details key={factor.id}>
-                <summary>Remover {factor.friendly_name ?? "autenticador"}</summary>
-                <SettingsForm action={removeMfa} label="Remover autenticador" danger>
-                  <input type="hidden" name="factorId" value={factor.id} />
-                  <label className="field">Código atual<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required /></label>
-                </SettingsForm>
-              </details>
-            ))}
+            <details>
+              <summary>Remover autenticador</summary>
+              <SettingsForm action={removeMfa} label="Remover autenticador" danger>
+                <label className="field">Senha atual<input name="password" type="password" autoComplete="current-password" maxLength={128} required /></label>
+                <label className="field">Código atual<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required /></label>
+              </SettingsForm>
+            </details>
           </>
         ) : <Enrollment />}
       </section>

@@ -25,14 +25,14 @@ type Receivable = {
 }
 
 export default async function SalePage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ supabase, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
+  const [{ db, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
   if (!canReadSales(role) || !z.guid().safeParse(id).success) notFound()
   const [sale, items, receivables] = await Promise.all([
-    supabase.from("sales").select("id,number,customer_id,total_cents,discount_cents,status,payment_method,created_at,customers(name)")
+    db.from("sales").select("id,number,customer_id,total_cents,discount_cents,status,payment_method,created_at,customers(name)")
       .eq("organization_id", organization.id).eq("id", id).returns<Sale[]>().maybeSingle(),
-    supabase.from("sale_items").select("id,quantity,unit_price_cents,product_variants(sku,color,size,products(name))")
+    db.from("sale_items").select("id,quantity,unit_price_cents,product_variants(sku,color,size,products(name))")
       .eq("organization_id", organization.id).eq("sale_id", id).order("id").returns<SaleItem[]>(),
-    canManageFinance(role) ? supabase.from("receivables").select("id,amount_cents,installment_number,due_date,status,paid_at")
+    canManageFinance(role) ? db.from("receivables").select("id,amount_cents,installment_number,due_date,status,paid_at")
       .eq("organization_id", organization.id).eq("sale_id", id).order("installment_number").returns<Receivable[]>() : null,
   ])
   if (sale.error) return <QueryError />

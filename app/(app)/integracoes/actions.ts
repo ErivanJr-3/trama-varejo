@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { can, getWorkspace } from "@/lib/workspace";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { asaasApi, asaasEnvironment, asaasSecrets } from "@/lib/integrations/asaas";
 import { whatsappApi, whatsappSecrets } from "@/lib/integrations/whatsapp";
 import { encryptCredentials } from "@/lib/integrations/secrets";
@@ -25,7 +25,7 @@ export async function saveAsaas(form: FormData) {
   if (environment.data === "production" && process.env.ALLOW_ASAAS_PRODUCTION !== "true") return finish("asaas_bloqueado");
   let outcome = "asaas_conectado";
   try {
-    const db = createAdmin();
+    const db = createAdminDataClient();
     const encrypted = encryptCredentials(organization.id, "asaas", secrets.data);
     const wallet = await asaasApi(environment.data, secrets.data.token).wallet();
     if (wallet.hasMore) throw new ProviderError("asaas", 409);
@@ -50,7 +50,7 @@ export async function saveWhatsApp(form: FormData) {
   if (!phoneId.success || !businessId.success || !secrets.success) return finish("dados");
   let outcome = "whatsapp_conectado";
   try {
-    const db = createAdmin();
+    const db = createAdminDataClient();
     const encrypted = encryptCredentials(organization.id, "whatsapp", secrets.data);
     const number = await whatsappApi(phoneId.data, secrets.data.token).info();
     if (number.id !== phoneId.data) throw new Error("whatsapp_number_mismatch");
@@ -74,7 +74,7 @@ export async function queueBoleto(form: FormData) {
   if (!receivable.success) return finish("dados");
   let outcome = "emissao_agendada";
   try {
-    const result = await createAdmin().rpc("enqueue_boleto", {
+    const result = await createAdminDataClient().rpc("enqueue_boleto", {
       p_organization_id: organization.id, p_receivable_id: receivable.data, p_actor_id: user.id,
     });
     if (result.error) outcome = "emissao_indisponivel";
@@ -92,7 +92,7 @@ export async function reconcileBoleto(form: FormData) {
   if (!id.success) return finish("dados");
   let outcome = "sincronizacao_agendada";
   try {
-    const scheduled = await createAdmin().rpc("schedule_boleto_reconciliation", {
+    const scheduled = await createAdminDataClient().rpc("schedule_boleto_reconciliation", {
       p_organization_id: organization.id, p_slip_id: id.data, p_actor_id: user.id,
     });
     if (scheduled.error) outcome = "emissao_indisponivel";
@@ -111,7 +111,7 @@ export async function setIntegrationEnabled(form: FormData) {
   if (!provider.success || !enabled.success) return finish("dados");
   let outcome = enabled.data === "true" ? "integracao_retomada" : "integracao_pausada";
   try {
-    const result = await createAdmin().rpc("set_integration_enabled", {
+    const result = await createAdminDataClient().rpc("set_integration_enabled", {
       p_organization_id: organization.id, p_provider: provider.data,
       p_enabled: enabled.data === "true", p_actor_id: user.id,
     });

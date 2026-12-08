@@ -1,13 +1,18 @@
 begin;
 
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role, trama_runtime;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public,extensions;
 select plan(30);
 
-insert into auth.users (id,raw_user_meta_data) values
-  ('41500000-0000-4000-8000-000000000001','{"role":"owner"}'),
-  ('41500000-0000-4000-8000-000000000002','{}'),
-  ('41500000-0000-4000-8000-000000000003','{"role":"owner"}');
+insert into public.identity_users (id,name,email,email_verified)
+select id, 'QA User', id::text || '@example.test', true
+from (values
+  ('41500000-0000-4000-8000-000000000001'::uuid),
+  ('41500000-0000-4000-8000-000000000002'::uuid),
+  ('41500000-0000-4000-8000-000000000003'::uuid)
+) as fixture(id);
 insert into public.organizations (id,name,slug) values
   ('42500000-0000-4000-8000-000000000001','Test Store A','test-store-a'),
   ('42500000-0000-4000-8000-000000000002','Test Store B','test-store-b');
@@ -128,22 +133,24 @@ select throws_ok(
 );
 
 reset role;
-insert into auth.mfa_factors (id,user_id,factor_type,status,created_at,updated_at) values
-  ('47500000-0000-4000-8000-000000000001','41500000-0000-4000-8000-000000000001','totp','verified',now(),now());
+update public.identity_users set two_factor_enabled = true where id = '41500000-0000-4000-8000-000000000001';
+insert into public.identity_sessions (id,user_id,token,expires_at,mfa_verified_at)
+values ('47500000-0000-4000-8000-000000000001','41500000-0000-4000-8000-000000000001',
+  'qa-core-mfa-session',now() + interval '1 hour',now());
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"41500000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
-select is((select count(*) from public.customers),0::bigint,'AAL1 session cannot bypass verified MFA through the Data API');
+select is((select count(*) from public.customers),0::bigint,'AAL1 session cannot bypass verified MFA in database queries');
 select throws_ok(
   $$select public.create_organization('Test unverified MFA')$$,'42501',null,
   'AAL1 session cannot access a protected RPC when MFA is verified'
 );
-set local "request.jwt.claims" to '{"sub":"41500000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+set local "request.jwt.claims" to '{"sub":"41500000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2","session_id":"47500000-0000-4000-8000-000000000001"}';
 select is((select count(*) from public.customers),1::bigint,'AAL2 session restores authorized access');
 reset role;
 update public.organization_members set status = 'inactive'
 where organization_id = '42500000-0000-4000-8000-000000000001' and user_id = '41500000-0000-4000-8000-000000000001';
 set local role authenticated;
-select is((select count(*) from public.customers),0::bigint,'inactive membership takes effect with existing JWT');
+select is((select count(*) from public.customers),0::bigint,'inactive membership takes effect with an existing session');
 
 select * from finish();
 rollback;

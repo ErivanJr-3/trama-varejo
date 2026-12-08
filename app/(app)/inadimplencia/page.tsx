@@ -22,12 +22,12 @@ type Aging = {
 }
 
 export default async function AgingPage({ searchParams }: { searchParams: Promise<{ faixa?: string; pagina?: string }> }) {
-  const [{ supabase, organization }, params] = await Promise.all([requirePermission("finance"), searchParams])
+  const [{ db, organization }, params] = await Promise.all([requirePermission("finance"), searchParams])
   const bucket = ageBands.find(band => String(band.value) === params.faixa)?.value ?? null
   const n = Number(params.pagina)
   const page = Number.isSafeInteger(n) && n >= 1 && n <= 10000 ? n : 1
   const pageSize = 25
-  const { data, error } = await supabase.rpc("receivables_aging", {
+  const { data, error } = await db.rpc("receivables_aging", {
     p_organization_id: organization.id, p_limit: pageSize, p_offset: (page - 1) * pageSize, p_bucket: bucket,
   })
   if (error || !data) throw new Error("Não foi possível carregar as parcelas vencidas.")

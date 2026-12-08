@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const stubs = vi.hoisted(() => ({ rpc: vi.fn(), loadIntegration: vi.fn() }));
-vi.mock("@/lib/supabase/admin", () => ({
-  createAdmin: () => ({ rpc: stubs.rpc }),
+vi.mock("@/lib/db/client", () => ({
+  createAdminDataClient: () => ({ rpc: stubs.rpc }),
 }));
 vi.mock("@/lib/integrations/store", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/integrations/store")>(),

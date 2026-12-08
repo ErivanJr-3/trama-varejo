@@ -15,13 +15,13 @@ type Item = {
 }
 
 export default async function PurchasePage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ supabase, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
+  const [{ db, organization, role }, { id }] = await Promise.all([getWorkspace(), params])
   if (!canReadSuppliers(role) || !z.guid().safeParse(id).success) notFound()
   const [purchase, items, expense] = await Promise.all([
-    supabase.from("purchase_orders").select(purchaseColumns).eq("organization_id", organization.id).eq("id", id).returns<Purchase[]>().maybeSingle(),
-    supabase.from("purchase_order_items").select("id,variant_id,quantity,unit_cost_cents,product_variants(product_id,sku,color,size,products(name))")
+    db.from("purchase_orders").select(purchaseColumns).eq("organization_id", organization.id).eq("id", id).returns<Purchase[]>().maybeSingle(),
+    db.from("purchase_order_items").select("id,variant_id,quantity,unit_cost_cents,product_variants(product_id,sku,color,size,products(name))")
       .eq("organization_id", organization.id).eq("purchase_order_id", id).order("id").returns<Item[]>(),
-    canReadPayables(role) ? supabase.from("payables").select("id").eq("organization_id", organization.id).eq("purchase_order_id", id).maybeSingle() : null,
+    canReadPayables(role) ? db.from("payables").select("id").eq("organization_id", organization.id).eq("purchase_order_id", id).maybeSingle() : null,
   ])
   if (purchase.error) return <QueryError />
   if (!purchase.data) notFound()

@@ -5,11 +5,11 @@ import { updateOrganization, updateProfile } from "./actions";
 import { SettingsForm } from "./settings-form";
 
 export default async function SettingsPage() {
-  const { supabase, user, organization, role } = await getWorkspace();
+  const { db, user, organization, role } = await getWorkspace();
   const owner = can(role, "team");
-  const displayName = typeof user.user_metadata.display_name === "string" ? user.user_metadata.display_name : "";
+  const displayName = user.name;
   const settings = owner
-    ? await supabase.from("organization_settings").select("accent_color").eq("organization_id", organization.id).maybeSingle()
+    ? await db.from("organization_settings").select("accent_color").eq("organization_id", organization.id).maybeSingle()
     : null;
 
   return (

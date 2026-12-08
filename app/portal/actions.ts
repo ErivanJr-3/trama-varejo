@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { appOrigin } from "@/lib/auth-flow";
 import { newPortalToken, portalCookie, portalSessionSeconds, portalTokenHash } from "@/lib/portal/session";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 import { getWorkspace } from "@/lib/workspace";
 
 export type PortalActionState = { error?: string; link?: string };
@@ -28,14 +28,14 @@ export async function issuePortalLink(_: PortalActionState, formData: FormData):
   });
   if (!scope.success) return { error: "Selecione um cliente válido." };
 
-  const { supabase, organization, role } = await getWorkspace();
+  const { db, organization, role } = await getWorkspace();
   if (organization.id !== scope.data.organization || !["owner", "manager", "finance"].includes(role)) {
     return { error: "Você não tem acesso para emitir este link." };
   }
 
   const url = new URL("/portal/convite", await requestPortalOrigin());
   const token = newPortalToken();
-  const { error } = await supabase.rpc("issue_customer_portal_link", {
+  const { error } = await db.rpc("issue_customer_portal_link", {
     p_organization_id: organization.id,
     p_customer_id: scope.data.customer,
     p_token_hash: portalTokenHash(token),
@@ -55,7 +55,7 @@ export async function redeemPortalLink(_: PortalActionState, formData: FormData)
   const sessionToken = newPortalToken();
   let redeemed = false;
   try {
-    const { data, error } = await createAdmin().rpc("redeem_customer_portal_link", {
+    const { data, error } = await createAdminDataClient().rpc("redeem_customer_portal_link", {
       p_token_hash: linkHash,
       p_session_hash: portalTokenHash(sessionToken),
     });
@@ -80,7 +80,7 @@ export async function endPortalSession() {
   const store = await cookies();
   const hash = portalTokenHash(store.get(portalCookie)?.value);
   if (hash) {
-    const { error } = await createAdmin().rpc("end_customer_portal_session", { p_session_hash: hash });
+    const { error } = await createAdminDataClient().rpc("end_customer_portal_session", { p_session_hash: hash });
     if (error) throw new Error("Não foi possível encerrar a sessão.");
   }
   store.set(portalCookie, "", {

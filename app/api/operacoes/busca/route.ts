@@ -10,12 +10,12 @@ const responseHeaders = { "Cache-Control": "private, no-store" }
 const matchLimit = 25
 
 export async function GET(request: NextRequest) {
-  const { supabase, organization, role } = await getWorkspace()
+  const { db, organization, role } = await getWorkspace()
   const kind = request.nextUrl.searchParams.get("kind")
   const q = queryText(request.nextUrl.searchParams.get("q") ?? "")
   if (kind === "supplier") {
     if (!canManageSuppliers(role) && !canManagePayables(role)) return new Response(null, { status: 403 })
-    let query = supabase.from("suppliers").select("id,name").eq("organization_id", organization.id).eq("status", "active")
+    let query = db.from("suppliers").select("id,name").eq("organization_id", organization.id).eq("status", "active")
     if (q) query = query.ilike("name", `%${q}%`)
     const result = await query.order("name").order("id").limit(matchLimit)
     if (result.error) return new Response(null, { status: 503 })
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 
   if (kind !== "variant") return new Response(null, { status: 400 })
   if (!canManageSuppliers(role)) return new Response(null, { status: 403 })
-  const variants = () => supabase.from("product_variants").select(variantColumns).eq("organization_id", organization.id)
+  const variants = () => db.from("product_variants").select(variantColumns).eq("organization_id", organization.id)
     .eq("products.status", "active").order("sku").order("id").limit(matchLimit)
   const queries = q ? [variants().ilike("sku", `%${q}%`), variants().ilike("products.name", `%${q}%`)] : [variants()]
   const results = await Promise.all(queries.map(query => query.returns<Variant[]>()))

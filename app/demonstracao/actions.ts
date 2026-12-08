@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { createAdmin } from "@/lib/supabase/admin";
+import { createAdminDataClient } from "@/lib/db/client";
 
 type DemoFormState = { status: "success" | "error"; message: string } | null;
 
@@ -43,7 +43,7 @@ export async function requestDemo(_previous: DemoFormState, formData: FormData):
   const fingerprint = createHmac("sha256", pepper).update(isIP(address) ? address : "unavailable").digest("hex");
 
   try {
-    const { data, error } = await createAdmin().rpc("register_demo_request", {
+    const { data, error } = await createAdminDataClient().rpc("register_demo_request", {
       p_email: request.data.email,
       p_store_name: request.data.storeName,
       p_fingerprint: fingerprint,
