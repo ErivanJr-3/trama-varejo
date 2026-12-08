@@ -83,6 +83,7 @@ type Relation = { table: Table; columns: readonly (readonly [from: string, to: s
 
 const relations: Partial<Record<Table, Record<string, Relation>>> = {
   inventory_movements: { product_variants: { table: "product_variants", columns: [["organization_id", "organization_id"], ["variant_id", "id"]] } },
+  inventory_positions: { products: { table: "products", columns: [["organization_id", "organization_id"], ["product_id", "id"]] } },
   organization_members: { organizations: { table: "organizations", columns: [["organization_id", "id"]] } },
   payables: { suppliers: { table: "suppliers", columns: [["organization_id", "organization_id"], ["supplier_id", "id"]] } },
   product_variants: { products: { table: "products", columns: [["organization_id", "organization_id"], ["product_id", "id"]] } },
